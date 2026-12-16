@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#fbf8ff" />
+    <meta
+      name="description"
+      content="A pocket-sized photo booth. Choose a frame, take your photos, and print a little memory."
+    />
+    <title>Pocket Booth · Photo Studio</title>
+    <link rel="icon" href="assets/camera.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="assets/pixelify.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="navwrap">
+        <a class="brand" href="./"
+          ><img src="assets/camera.svg" width="40" height="34" alt="" />Pocket
+          Booth</a
+        >
+        <nav aria-label="Studio tools">
+          <button id="galleryBtn">
+            <i data-icon="prints"></i><span>My prints</span>
+          </button>
+          <button id="soundBtn" aria-pressed="true">
+            <i data-icon="sound"></i><span>Sound on</span>
+          </button>
+          <button id="helpBtn" class="round" aria-label="How to use the booth">
+            <i data-icon="help"></i>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div class="eyebrow"><span class="dash"></span> DIGITAL PHOTOBOOTH</div>
+        <h1>
+          Photo studio<span class="sparkles" aria-hidden="true">✦<b>✦</b></span>
+        </h1>
+        <p>Pick a frame, strike a pose, and print a little memory.</p>
+      </div>
+      <div class="workspace">
+        <section class="shoot" aria-label="Photo booth">
+          <div class="device">
+            <div class="device-top">
+              <span><i class="pilot"></i> POCKET CAM</span>
+              <div class="speaker" aria-hidden="true">
+                <b></b><b></b><b></b><b></b><b></b><b></b>
+              </div>
+            </div>
+            <div id="screen" class="screen">
+              <img
+                class="scene"
+                src="assets/afterglow.webp"
+                alt="Pixel-art mountains and a flower-lined lake at sunset"
+              />
+              <video id="video" autoplay muted playsinline hidden></video>
+              <div class="hud">
+                <span class="status"
+                  ><b></b><span id="viewStatus">STANDBY</span></span
+                ><i data-icon="battery"></i>
+              </div>
+              <div class="focus" aria-hidden="true">
+                <b></b><b></b><b></b><b></b>
+              </div>
+              <span class="screen-caption" id="screenCaption"
+                >CAM 01 <span>•</span> PREVIEW</span
+              >
+              <span class="screen-stars" aria-hidden="true">✧</span>
+              <div id="countdown" aria-live="assertive"></div>
+              <div class="flash"></div>
+            </div>
+            <div class="control-row">
+              <button
+                id="timerBtn"
+                class="key smallkey"
+                aria-label="Countdown timer, 3 seconds"
+              >
+                <i data-icon="timer"></i><span>3s</span>
+              </button>
+              <button id="shutter" class="key primary">
+                <i data-icon="camera"></i><span>Start camera</span>
+              </button>
+              <button
+                id="uploadBtn"
+                class="key smallkey"
+                aria-label="Upload photos"
+                title="Upload photos"
+              >
+                <i data-icon="upload"></i>
+              </button>
+              <input type="file" id="upload" accept="image/*" multiple hidden />
+            </div>
+          </div>
+          <div class="message" id="message" role="status" hidden></div>
+          <div class="roll">
+            <div class="roll-head">
+              <h2><i data-icon="film"></i> Photo roll</h2>
+              <span id="rollCount">0 / 3 shots</span>
+            </div>
+            <div id="rollSlots"></div>
+            <button id="resetRoll" class="textbtn" hidden>Clear roll</button>
+          </div>
+        </section>
+        <section class="settings">
+          <div class="panel-head">
+            <i data-icon="sliders"></i>
+            <h2>Booth settings</h2>
+          </div>
+          <div class="panel-body">
+            <div class="setting-head">
+              <span class="step">01</span>
+              <h3>Photo layout</h3>
+            </div>
+            <div class="layouts" id="layouts"></div>
+            <div class="divider"></div>
+            <div class="setting-head">
+              <span class="step">02</span>
+              <h3>Frame design</h3>
+              <span class="total">12 designs</span>
+            </div>
+            <div id="frames"></div>
+            <div class="pager">
+              <button id="prev" aria-label="Previous frame designs">
+                <i data-icon="left"></i></button
+              ><span id="pageLabel"></span
+              ><button id="next" aria-label="Next frame designs">
+                <i data-icon="right"></i>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <span><i data-icon="heart"></i> Pocket Booth</span
+      ><span>Your photos stay on this device.</span>
+    </footer>
+    <dialog id="dialog">
+      <div class="dialog-head">
+        <h2 id="dialogTitle"></h2>
+        <button class="round" id="closeDialog" aria-label="Close dialog">
+          <i data-icon="close"></i>
+        </button>
+      </div>
+      <div id="dialogBody"></div>
+    </dialog>
+    <script type="module" src="booth.js"></script>
+  </body>
+</html>

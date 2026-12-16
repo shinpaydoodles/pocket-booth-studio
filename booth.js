@@ -1,0 +1,608 @@
+import { layouts, frames, makePrint, swatchPattern, cover } from "./frames.js";
+import { icon } from "./icons.js";
+
+const $ = (id) => document.getElementById(id);
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+const video = $("video"),
+  dialog = $("dialog"),
+  body = $("dialogBody");
+dialog.setAttribute("aria-labelledby", "dialogTitle");
+let layout = layouts[0],
+  frame = frames[0],
+  page = 0,
+  timer = 3,
+  shots = [];
+let stream = null,
+  busy = false,
+  requesting = false,
+  cameraRequest = 0,
+  sequence = 0;
+let sound = true,
+  audio = null;
+try {
+  sound = localStorage.getItem("pocket-sound") !== "off";
+} catch {}
+const count = () => layout.rows * layout.cols;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const make = (tag, className, text) => {
+  const el = document.createElement(tag);
+  el.className = className || "";
+  if (text) el.textContent = text;
+  return el;
+};
+const swatches = frames.map(swatchPattern);
+const sessionPrints = new Map();
+let dbPromise;
+function db() {
+  if (!dbPromise)
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open("pocket-booth", 1);
+      req.onupgradeneeded = () =>
+        req.result.createObjectStore("prints", { keyPath: "id" });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  return dbPromise;
+}
+async function savePrint(record) {
+  sessionPrints.set(record.id, record);
+  const database = await db();
+  await new Promise((resolve, reject) => {
+    const tx = database.transaction("prints", "readwrite");
+    tx.objectStore("prints").put(record);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+async function prints() {
+  const found = new Map(sessionPrints);
+  try {
+    const database = await db();
+    await new Promise((resolve, reject) => {
+      const req = database
+        .transaction("prints")
+        .objectStore("prints")
+        .openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) {
+          resolve();
+          return;
+        }
+        found.set(cursor.key, cursor.value);
+        cursor.continue();
+      };
+      req.onerror = () => reject(req.error);
+    });
+  } catch {}
+  return [...found.values()].sort((a, b) => b.id - a.id);
+}
+function soundUI() {
+  $("soundBtn").innerHTML =
+    icon(sound ? "sound" : "mute") +
+    "<span>Sound " +
+    (sound ? "on" : "off") +
+    "</span>";
+  $("soundBtn").setAttribute(
+    "aria-label",
+    sound ? "Mute booth sounds" : "Enable booth sounds",
+  );
+  $("soundBtn").setAttribute("aria-pressed", String(sound));
+}
+function wakeAudio() {
+  if (!sound) return;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+  } catch {}
+}
+function tone(freq, duration = 0.08, type = "sine", delay = 0) {
+  if (!sound || !audio) return;
+  const osc = audio.createOscillator(),
+    gain = audio.createGain(),
+    t = audio.currentTime + delay;
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.055, t + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  osc.connect(gain);
+  gain.connect(audio.destination);
+  osc.start(t);
+  osc.stop(t + duration + 0.01);
+}
+$("soundBtn").onclick = () => {
+  sound = !sound;
+  try {
+    localStorage.setItem("pocket-sound", sound ? "on" : "off");
+  } catch {}
+  soundUI();
+  wakeAudio();
+  tone(660);
+};
+function notify(text = "") {
+  $("message").textContent = text;
+  $("message").hidden = !text;
+}
+function drawLayouts() {
+  const box = $("layouts");
+  box.replaceChildren();
+  for (const choice of layouts) {
+    const btn = make(
+      "button",
+      "layout-btn" + (layout === choice ? " chosen" : ""),
+    );
+    btn.setAttribute("aria-label", choice.description);
+    btn.title = choice.description;
+    btn.setAttribute("aria-pressed", String(layout === choice));
+    const art = make("span", "layout-art");
+    art.style.gridTemplateColumns = "repeat(" + choice.cols + ",1fr)";
+    art.style.width =
+      (choice.rows === 1 ? 25 : choice.cols === 2 ? 24 : 14) + "px";
+    for (let i = 0; i < choice.rows * choice.cols; i++) art.append(make("i"));
+    btn.append(art, make("span", "", choice.name));
+    btn.disabled = busy || requesting;
+    btn.onclick = () => {
+      layout = choice;
+      notify();
+      drawLayouts();
+      drawFrames();
+      updateRoll();
+      tone(500, 0.045);
+    };
+    box.append(btn);
+  }
+}
+function drawFrames() {
+  const box = $("frames");
+  box.replaceChildren();
+  frames.slice(page * 6, page * 6 + 6).forEach((choice, i) => {
+    const btn = make(
+      "button",
+      "frame-btn" + (frame === choice ? " chosen" : ""),
+    );
+    btn.setAttribute("aria-pressed", String(frame === choice));
+    const swatch = make("span", "swatch");
+    swatch.style.setProperty("--swatch", choice.swatch);
+    swatch.style.backgroundImage = "url(" + swatches[page * 6 + i] + ")";
+    const canvas = makePrint(layout, choice, [], true);
+    canvas.setAttribute("aria-hidden", "true");
+    swatch.append(canvas);
+    btn.append(swatch, make("span", "", choice.name));
+    btn.disabled = busy;
+    btn.onclick = () => {
+      frame = choice;
+      drawFrames();
+      tone(620, 0.05);
+    };
+    box.append(btn);
+  });
+  $("pageLabel").textContent = page + 1 + " of 2";
+  $("prev").disabled = page === 0 || busy;
+  $("next").disabled = page === 1 || busy;
+}
+$("prev").onclick = () => {
+  page = 0;
+  drawFrames();
+};
+$("next").onclick = () => {
+  page = 1;
+  drawFrames();
+};
+function updateRoll() {
+  const n = count(),
+    filled = Math.min(n, shots.length);
+  $("galleryBtn").disabled = busy;
+  $("helpBtn").disabled = busy;
+  $("rollCount").textContent =
+    filled + " / " + n + " " + (n === 1 ? "shot" : "shots");
+  const slots = $("rollSlots");
+  slots.replaceChildren();
+  for (let i = 0; i < n; i++) {
+    const slot = make("div", "slot");
+    slot.setAttribute(
+      "aria-label",
+      "Shot " + (i + 1) + (shots[i] ? ", filled" : ", empty"),
+    );
+    if (shots[i]) {
+      const img = new Image();
+      img.src = shots[i].src;
+      img.alt = "Shot " + (i + 1);
+      slot.append(img);
+    } else slot.textContent = String(i + 1).padStart(2, "0");
+    slots.append(slot);
+  }
+  $("resetRoll").hidden = !shots.length || busy;
+  $("uploadBtn").disabled = busy || requesting || filled >= n;
+  $("timerBtn").disabled = busy || requesting;
+  $("shutter").querySelector("span").textContent = requesting
+    ? "Cancel"
+    : busy
+      ? "Working…"
+      : filled === n
+        ? "Print photos"
+        : stream
+          ? "Take " + (n - filled === 1 ? "photo" : n - filled + " photos")
+          : "Start camera";
+  $("shutter").disabled = busy;
+}
+function refresh() {
+  drawLayouts();
+  drawFrames();
+  updateRoll();
+}
+$("resetRoll").onclick = () => {
+  shots = [];
+  notify();
+  updateRoll();
+};
+$("timerBtn").onclick = () => {
+  timer = timer === 3 ? 5 : timer === 5 ? 0 : 3;
+  $("timerBtn").querySelector("span").textContent = timer ? timer + "s" : "Off";
+  $("timerBtn").setAttribute(
+    "aria-label",
+    "Countdown timer, " + (timer ? timer + " seconds" : "off"),
+  );
+  wakeAudio();
+  tone(530, 0.05);
+};
+function showDialog(title) {
+  $("dialogTitle").textContent = title;
+  body.replaceChildren();
+  if (!dialog.open) dialog.showModal();
+}
+$("closeDialog").onclick = () => dialog.close();
+dialog.addEventListener("click", (e) => {
+  if (e.target === dialog) {
+    const r = dialog.getBoundingClientRect();
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      dialog.close();
+  }
+});
+$("helpBtn").onclick = () => {
+  showDialog("Using the booth");
+  body.innerHTML =
+    "<ol><li>Pick a photo layout and one of the twelve frame designs.</li><li>Start the camera and allow camera access. Tap the timer to choose a 3-second, 5-second, or instant shutter.</li><li>Press Take photos and pose for each shot. The upload button also lets you fill the roll with pictures from your device.</li><li>Download the finished print as a PNG. Find saved copies in My prints on this browser.</li></ol>";
+};
+const stopBtn = make("button", "stop-camera", "Stop camera");
+stopBtn.hidden = true;
+$("screen").append(stopBtn);
+function stopCamera() {
+  cameraRequest++;
+  sequence++;
+  requesting = false;
+  if (stream) stream.getTracks().forEach((track) => track.stop());
+  stream = null;
+  video.srcObject = null;
+  video.hidden = true;
+  stopBtn.hidden = true;
+  $("screen").classList.remove("live");
+  $("viewStatus").textContent = "STANDBY";
+  $("screenCaption").textContent = "CAM 01 • PREVIEW";
+  $("countdown").textContent = "";
+}
+stopBtn.onclick = () => {
+  stopCamera();
+  busy = false;
+  notify();
+  refresh();
+};
+async function startCamera() {
+  notify();
+  requesting = true;
+  const request = ++cameraRequest;
+  updateRoll();
+  drawLayouts();
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw Error("unavailable");
+    const feed = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: "user" },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+      },
+    });
+    if (request !== cameraRequest) {
+      feed.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    stream = feed;
+    video.srcObject = feed;
+    await video.play();
+    if (request !== cameraRequest) return;
+    const track = feed.getVideoTracks()[0];
+    video.classList.toggle(
+      "mirrored",
+      track.getSettings().facingMode !== "environment",
+    );
+    track.onended = () => {
+      if (stream !== feed) return;
+      stopCamera();
+      busy = false;
+      notify(
+        "Camera disconnected. Reconnect it or upload photos to finish your roll.",
+      );
+      refresh();
+    };
+    video.hidden = false;
+    stopBtn.hidden = false;
+    $("screen").classList.add("live");
+    $("viewStatus").textContent = "LIVE";
+    $("screenCaption").textContent = "CAM 01 • LIVE VIEW";
+  } catch (err) {
+    if (request !== cameraRequest) return;
+    stopCamera();
+    notify(
+      err.name === "NotAllowedError"
+        ? "Camera access is off. Allow it in your browser, or use the upload button to choose photos."
+        : "Camera unavailable. Reconnect your camera or use the upload button to choose photos.",
+    );
+  } finally {
+    if (request === cameraRequest) requesting = false;
+    refresh();
+  }
+}
+function readImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(Error("Image could not be opened"));
+    img.src = src;
+  });
+}
+async function snap() {
+  if (!video.videoWidth) throw Error("Camera is still starting");
+  const c = document.createElement("canvas"),
+    r = $("screen").clientWidth / $("screen").clientHeight;
+  c.width = Math.min(1600, video.videoWidth);
+  c.height = Math.round(c.width / r);
+  const ctx = c.getContext("2d");
+  if (video.classList.contains("mirrored")) {
+    ctx.translate(c.width, 0);
+    ctx.scale(-1, 1);
+  }
+  cover(ctx, video, 0, 0, c.width, c.height);
+  const flash = $("screen").querySelector(".flash");
+  flash.classList.remove("flashing");
+  void flash.offsetWidth;
+  flash.classList.add("flashing");
+  tone(165, 0.07, "triangle");
+  tone(760, 0.03, "square", 0.04);
+  return readImage(c.toDataURL("image/jpeg", 0.94));
+}
+async function capture() {
+  const token = ++sequence;
+  busy = true;
+  notify();
+  refresh();
+  try {
+    while (shots.length < count()) {
+      $("screenCaption").textContent =
+        "SHOT " + (shots.length + 1) + " OF " + count();
+      for (let t = timer; t > 0; t--) {
+        $("countdown").textContent = t;
+        tone(t === 1 ? 760 : 550, 0.08);
+        await wait(1000);
+        if (token !== sequence) return;
+      }
+      $("countdown").textContent = "";
+      const shot = await snap();
+      if (token !== sequence) return;
+      shots.push(shot);
+      updateRoll();
+      await wait(timer ? 440 : 850);
+      if (token !== sequence) return;
+    }
+    stopCamera();
+    await finishPrint();
+  } catch {
+    if (token === sequence)
+      notify("Couldn’t capture that shot. Try again or upload a photo.");
+  } finally {
+    if (token === sequence || !stream) {
+      busy = false;
+      refresh();
+    }
+  }
+}
+$("shutter").onclick = async () => {
+  wakeAudio();
+  if (requesting) {
+    stopCamera();
+    refresh();
+    return;
+  }
+  if (shots.length >= count()) {
+    busy = true;
+    refresh();
+    try {
+      await finishPrint();
+    } finally {
+      busy = false;
+      refresh();
+    }
+    return;
+  }
+  if (!stream) await startCamera();
+  else await capture();
+};
+$("uploadBtn").onclick = () => {
+  wakeAudio();
+  $("upload").click();
+};
+$("upload").onchange = async (e) => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  if (!files.length || busy) return;
+  busy = true;
+  notify();
+  refresh();
+  let failed = 0,
+    used = 0;
+  try {
+    for (const file of files) {
+      if (shots.length >= count()) break;
+      used++;
+      const url = URL.createObjectURL(file);
+      try {
+        const src = await readImage(url),
+          c = document.createElement("canvas"),
+          s = Math.min(1, 1600 / Math.max(src.width, src.height));
+        c.width = Math.max(1, Math.round(src.width * s));
+        c.height = Math.max(1, Math.round(src.height * s));
+        c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+        shots.push(await readImage(c.toDataURL("image/jpeg", 0.94)));
+        updateRoll();
+      } catch {
+        failed++;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    if (shots.length >= count()) {
+      stopCamera();
+      await finishPrint();
+    }
+    if (failed || used < files.length)
+      notify(
+        [
+          failed
+            ? "Some files could not be opened. Try JPEG, PNG, or WebP."
+            : "",
+          used < files.length
+            ? "Only the photos that fit this layout were used."
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      );
+  } finally {
+    busy = false;
+    refresh();
+  }
+};
+let displayUrls = [];
+function imageURL(blob) {
+  const url = URL.createObjectURL(blob);
+  displayUrls.push(url);
+  return url;
+}
+function releaseURLs() {
+  displayUrls.forEach(URL.revokeObjectURL);
+  displayUrls = [];
+}
+dialog.addEventListener("close", releaseURLs);
+function present(record, animate = false, saved = true) {
+  showDialog(animate ? "Printing your photos…" : "Your photo print");
+  releaseURLs();
+  const zone = make("div", "print-zone" + (animate ? " printing" : "")),
+    img = new Image();
+  img.alt = record.name + " photo print";
+  img.src = imageURL(record.blob);
+  zone.append(img);
+  const actions = make("div", "actions"),
+    download = make("button", "key primary");
+  download.innerHTML = icon("download") + "Download PNG";
+  download.onclick = () => {
+    const a = document.createElement("a");
+    a.href = img.src;
+    a.download = "pocket-booth-" + record.id + ".png";
+    a.click();
+    tone(720);
+  };
+  const again = make("button", "key smallkey", "New roll");
+  again.onclick = () => {
+    shots = [];
+    notify();
+    updateRoll();
+    dialog.close();
+  };
+  actions.append(download, again);
+  body.append(zone, actions);
+  if (!saved)
+    body.append(
+      make(
+        "p",
+        "save-note",
+        "Device storage is unavailable. Download this print to keep it.",
+      ),
+    );
+  if (animate) {
+    tone(220, 0.2, "triangle");
+    tone(330, 0.22, "triangle", 0.22);
+    tone(490, 0.2, "triangle", 0.5);
+    setTimeout(() => {
+      if (zone.isConnected && dialog.open) {
+        $("dialogTitle").textContent = "Your print is ready!";
+        tone(780, 0.11);
+      }
+    }, 1500);
+  }
+}
+async function finishPrint() {
+  try {
+    await document.fonts.ready;
+    const canvas = makePrint(layout, frame, shots);
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, "image/png"),
+    );
+    if (!blob) throw Error("PNG unavailable");
+    const record = { id: Date.now(), name: frame.name, blob };
+    let saved = true;
+    try {
+      await savePrint(record);
+    } catch {
+      saved = false;
+    }
+    present(record, true, saved);
+  } catch {
+    notify("Your roll is still here. Press Print photos to retry.");
+  }
+}
+$("galleryBtn").setAttribute("aria-label", "My prints");
+$("galleryBtn").onclick = async () => {
+  showDialog("My prints");
+  body.append(make("p", "", "Loading prints…"));
+  const items = await prints();
+  if (!dialog.open || $("dialogTitle").textContent !== "My prints") return;
+  body.replaceChildren();
+  releaseURLs();
+  if (!items.length) {
+    body.append(
+      make(
+        "p",
+        "",
+        "Your first print belongs here. Finish a roll and it will appear in this gallery.",
+      ),
+    );
+    return;
+  }
+  const grid = make("div", "prints-grid");
+  for (const item of items) {
+    const b = make("button"),
+      img = new Image();
+    img.src = imageURL(item.blob);
+    img.alt = item.name + " print";
+    b.append(img, make("small", "", item.name));
+    b.onclick = () => present(item);
+    grid.append(b);
+  }
+  body.append(grid);
+};
+window.addEventListener("pagehide", () => {
+  stopCamera();
+  busy = false;
+  refresh();
+});
+soundUI();
+refresh();
+document.fonts.ready.then(drawFrames);
