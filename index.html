@@ -20,8 +20,9 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="studio-fit.css" />
     <link rel="stylesheet" href="camera.css" />
+    <link rel="stylesheet" href="holiday.css" />
   </head>
-  <body class="studio">
+  <body class="studio christmas">
     <header>
       <div class="navwrap">
         <a class="brand" href="./"
@@ -46,7 +47,9 @@
     </header>
     <main>
       <div class="intro">
-        <div class="eyebrow"><span class="dash"></span> DIGITAL PHOTOBOOTH</div>
+        <div class="eyebrow">
+          <span class="dash"></span><span id="edition">CHRISTMAS EDITION</span>
+        </div>
         <h1>
           Photo studio<span class="sparkles" aria-hidden="true">✦<b>✦</b></span>
         </h1>
@@ -64,8 +67,8 @@
             <div id="screen" class="screen">
               <img
                 class="scene"
-                src="assets/afterglow.webp"
-                alt="Pixel-art mountains and a flower-lined lake at sunset"
+                src="assets/village.webp"
+                alt="A pixel-art Christmas tree in a snowy mountain village"
               />
               <video id="video" autoplay muted playsinline hidden></video>
               <div class="hud">
@@ -130,7 +133,14 @@
             <div class="setting-head">
               <span class="step">02</span>
               <h3>Frame design</h3>
-              <span class="total">12 designs</span>
+              <div
+                class="collections"
+                role="group"
+                aria-label="Frame collection"
+              >
+                <button id="christmas" aria-pressed="true">Christmas</button>
+                <button id="classic" aria-pressed="false">Classic</button>
+              </div>
             </div>
             <div id="frames"></div>
             <div class="pager">

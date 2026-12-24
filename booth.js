@@ -1,4 +1,11 @@
-import { layouts, frames, makePrint, swatchPattern, cover } from "./frames.js";
+import {
+  layouts,
+  frames,
+  holidayFrames,
+  makePrint,
+  swatchPattern,
+  cover,
+} from "./frames.js";
 import { icon } from "./icons.js";
 import { externalCamera } from "./external.js";
 
@@ -11,7 +18,8 @@ const video = $("video"),
   body = $("dialogBody");
 dialog.setAttribute("aria-labelledby", "dialogTitle");
 let layout = layouts[0],
-  frame = frames[0],
+  collection = holidayFrames,
+  frame = collection[0],
   page = 0,
   timer = 3,
   shots = [];
@@ -33,7 +41,12 @@ const make = (tag, className, text) => {
   if (text) el.textContent = text;
   return el;
 };
-const swatches = frames.map(swatchPattern);
+const swatches = new Map(
+  [...frames, ...holidayFrames].map((choice) => [
+    choice,
+    swatchPattern(choice),
+  ]),
+);
 const sessionPrints = new Map();
 let dbPromise;
 function db() {
@@ -157,10 +170,40 @@ function drawLayouts() {
     box.append(btn);
   }
 }
+function chooseCollection(christmas) {
+  collection = christmas ? holidayFrames : frames;
+  frame = collection[0];
+  page = 0;
+  document.body.classList.toggle("christmas", christmas);
+  $("christmas").setAttribute("aria-pressed", String(christmas));
+  $("classic").setAttribute("aria-pressed", String(!christmas));
+  $("edition").textContent = christmas
+    ? "CHRISTMAS EDITION"
+    : "DIGITAL PHOTOBOOTH";
+  const scene = document.querySelector(".scene");
+  scene.src = christmas ? "assets/village.webp" : "assets/afterglow.webp";
+  scene.alt = christmas
+    ? "A pixel-art Christmas tree in a snowy mountain village"
+    : "Pixel-art mountains and a flower-lined lake at sunset";
+  document.querySelector('meta[name="theme-color"]').content = christmas
+    ? "#fbf8ed"
+    : "#fbf8ff";
+  drawFrames();
+}
+for (const id of ["classic", "christmas"]) {
+  $(id).onclick = () => {
+    if ($(id).getAttribute("aria-pressed") === "true") return;
+    chooseCollection(id === "christmas");
+    try {
+      localStorage.setItem("solo-collection", id);
+    } catch {}
+  };
+}
 function drawFrames() {
+  $("classic").disabled = $("christmas").disabled = busy;
   const box = $("frames");
   box.replaceChildren();
-  frames.slice(page * 6, page * 6 + 6).forEach((choice, i) => {
+  collection.slice(page * 6, page * 6 + 6).forEach((choice) => {
     const btn = make(
       "button",
       "frame-btn" + (frame === choice ? " chosen" : ""),
@@ -168,7 +211,7 @@ function drawFrames() {
     btn.setAttribute("aria-pressed", String(frame === choice));
     const swatch = make("span", "swatch");
     swatch.style.setProperty("--swatch", choice.swatch);
-    swatch.style.backgroundImage = "url(" + swatches[page * 6 + i] + ")";
+    swatch.style.backgroundImage = "url(" + swatches.get(choice) + ")";
     const canvas = makePrint(layout, choice, [], true);
     canvas.setAttribute("aria-hidden", "true");
     swatch.append(canvas);
@@ -272,7 +315,7 @@ dialog.addEventListener("click", (e) => {
 $("helpBtn").onclick = () => {
   showDialog("Using the booth");
   body.innerHTML =
-    "<ol><li>Pick a photo layout and one of the twelve frame designs.</li><li>Start the camera and allow camera access, or choose External camera to pair your phone by QR code. Tap the timer to choose a 3-second, 5-second, or instant shutter.</li><li>Press Take photos and pose for each shot. The upload button also lets you fill the roll with pictures from your device.</li><li>Download the finished print as a PNG. Find saved copies in My prints on this browser.</li></ol>";
+    "<ol><li>Pick a photo layout, then choose a Christmas or Classic frame.</li><li>Start the camera and allow camera access, or choose External camera to pair your phone by QR code. Tap the timer to choose a 3-second, 5-second, or instant shutter.</li><li>Press Take photos and pose for each shot. The upload button also lets you fill the roll with pictures from your device.</li><li>Download the finished print as a PNG. Find saved copies in My prints on this browser.</li></ol>";
 };
 const stopBtn = make("button", "stop-camera", "Stop camera");
 stopBtn.hidden = true;
@@ -632,5 +675,10 @@ window.addEventListener("pagehide", () => {
   refresh();
 });
 soundUI();
+let christmasDefault = true;
+try {
+  christmasDefault = localStorage.getItem("solo-collection") !== "classic";
+} catch {}
+chooseCollection(christmasDefault);
 refresh();
 document.fonts.ready.then(drawFrames);

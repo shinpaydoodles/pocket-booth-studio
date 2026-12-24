@@ -1,6 +1,6 @@
 # Pocket Booth
 
-A responsive, browser-based photobooth styled like a lavender pocket camera. Choose a three- or four-shot strip, a four- or six-shot grid, or a single instant print. Each layout supports twelve patterned frames.
+A responsive, browser-based photobooth styled like a pocket camera. Choose a three- or four-shot strip, a four- or six-shot grid, or a single instant print. Each layout supports twelve Christmas frames and twelve Classic frames. Switch collections under Frame design to change the viewfinder, camera, and print styling. The browser remembers your collection.
 
 Start the camera and press the shutter to capture a sequence. The timer cycles through three seconds, five seconds, and instant capture. The upload button accepts existing photos. Once the roll fills, the booth animates the finished print and offers a full-resolution PNG download. Close the print tray to try a different frame with the same photos.
 
@@ -12,7 +12,7 @@ Serve this directory with any static HTTP server. For example, run `python -m ht
 
 ## Assets
 
-The viewfinder uses an original generated pixel-art landscape. The frame patterns, camera artwork, and synthesized sounds are defined in the project. Pixelify Sans and DM Sans are bundled with their SIL Open Font Licenses in `assets/`.
+The viewfinder uses original generated pixel-art landscapes. The frame patterns, camera artwork, and synthesized sounds are defined in the project. Pixelify Sans and DM Sans are bundled with their SIL Open Font Licenses in `assets/`.
 
 ## Christmas group booth
 

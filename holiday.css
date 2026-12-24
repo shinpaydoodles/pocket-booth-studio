@@ -1,0 +1,194 @@
+.collections {
+  display: flex;
+  margin-left: auto;
+  border-radius: 7px;
+  background: #f2ecf8;
+  padding: 3px;
+  gap: 2px;
+}
+.collections button {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+}
+.collections button[aria-pressed="true"] {
+  background: #77549b;
+  color: white;
+  box-shadow: 0 1px 2px #392c4338;
+}
+.collections button[aria-pressed="false"]:hover {
+  background: #fff9;
+}
+.christmas {
+  --ink: #243e35;
+  --line: #30483e;
+  --muted: #556f63;
+  background-color: #fcf9ee;
+  background-image: radial-gradient(#d9ddcc 0.8px, transparent 0.9px);
+}
+.christmas
+  :is(
+    header,
+    .roll,
+    .settings,
+    .layout-btn,
+    .frame-btn,
+    dialog,
+    nav button,
+    .round,
+    .pager button
+  ) {
+  background-color: #fffef8;
+  border-color: var(--line);
+}
+.christmas :is(.layout-btn, .frame-btn, .pager button) {
+  border-color: #c3d2c7;
+}
+.christmas :is(.roll, .settings, dialog) {
+  box-shadow: 3px 4px #abc0af;
+}
+.christmas :is(nav button, .round) {
+  box-shadow: 0 2px #c6d7c9;
+}
+.christmas :is(.eyebrow, .sparkles, .textbtn, footer .icon) {
+  color: #a52b3e;
+}
+.christmas .dash {
+  background: #af3542;
+}
+.christmas .sparkles b {
+  color: #ce8e2c;
+}
+.christmas :is(.intro p, .device-top, .pager, footer) {
+  color: #476554;
+}
+.christmas .device {
+  background: #b8dac7;
+  box-shadow:
+    inset 0 4px #e2f3df,
+    inset -3px -4px #87ad98,
+    3px 5px #355f50;
+}
+.christmas .device-top #external {
+  background: #fff9e9;
+  border-color: #5d816e;
+}
+.christmas .device-top #external.paired {
+  background: #fee0d9;
+}
+.christmas .pilot {
+  background: #df4450;
+  border-color: #8c3339;
+  box-shadow: inset 1px 1px #ffaf92;
+}
+.christmas .screen {
+  border-color: #243e35;
+  box-shadow:
+    0 2px #f5ffee,
+    0 -2px #7b9e8b;
+}
+.christmas .scene {
+  object-position: 50% 43%;
+}
+.christmas .key {
+  box-shadow:
+    0 3px #345744,
+    inset 0 2px #fff7;
+}
+.christmas .smallkey {
+  background: #fffbed;
+}
+.christmas .primary {
+  background: #b93444;
+  text-shadow: 0 1px #792635;
+}
+.christmas .primary:hover {
+  background: #9f2638;
+}
+.christmas
+  :is(.panel-head, .dialog-head, .step, .collections, .prints-grid button) {
+  background: #e4efdf;
+  color: var(--ink);
+}
+.christmas .collections button[aria-pressed="true"] {
+  background: #23604a;
+}
+.christmas .layout-art {
+  color: #5e746b;
+}
+.christmas .layout-art i {
+  background: #9fb7a8;
+}
+.christmas
+  :is(.layout-btn, .frame-btn, .smallkey, nav button, .pager button):hover {
+  background-color: #f2f7ec;
+}
+.christmas .chosen {
+  background: #eaf5e7;
+  outline-color: #287358;
+  border-color: #287358;
+}
+.christmas .chosen .layout-art i,
+.christmas .frame-btn.chosen:after {
+  background: #28654f;
+}
+.christmas .slot {
+  color: #648275;
+  background: #f2f6ef;
+  border-color: #adc0af;
+}
+.christmas :is(.divider, footer) {
+  border-color: #bfd0bb;
+}
+.christmas .print-zone {
+  background-color: #d5ead9;
+  background-image:
+    linear-gradient(90deg, #fff4 50%, transparent 50%),
+    linear-gradient(#fff4 50%, transparent 50%);
+  background-size: 36px 36px;
+}
+.christmas .print-zone:before {
+  background: #254638;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .christmas .screen:not(.live)::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20px 30px, #fff 1.4px, transparent 1.8px),
+      radial-gradient(circle at 66px 42px, #fff9 1px, transparent 1.5px);
+    background-size:
+      129px 94px,
+      83px 78px;
+    animation: falling-snow 8s linear infinite;
+  }
+  @keyframes falling-snow {
+    to {
+      background-position:
+        129px 376px,
+        -83px 234px;
+    }
+  }
+}
+@media (max-width: 980px) {
+  .collections button {
+    font-size: 11px;
+    padding: 5px 7px;
+  }
+}
+@media (max-width: 370px) {
+  .collections button {
+    padding: 5px 4px;
+  }
+  .studio .setting-head {
+    gap: 5px;
+  }
+  .studio .setting-head h3 {
+    font-size: 14px;
+  }
+}

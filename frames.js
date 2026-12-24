@@ -1,3 +1,5 @@
+import { themes, sprite } from "./christmas.js";
+
 export const layouts = [
   { name: "Strip", description: "Three-photo strip", cols: 1, rows: 3 },
   { name: "Four", description: "Four-photo strip", cols: 1, rows: 4 },
@@ -26,6 +28,84 @@ export const frames = [
   swatch,
   motif,
 }));
+
+const holidayDetails = {
+  tree: ["Merry Christmas!", "#cce4d2"],
+  bow: ["All wrapped up", "#f5d4ce"],
+  flake: ["Let it snow!", "#cbdfef"],
+  cookie: ["Sweet Christmas", "#f1d6ba"],
+  gift: ["Season's greetings", "#e8d6eb"],
+  cane: ["Candy cane lane", "#f8ded7"],
+  holly: ["Holly jolly", "#e4e6c7"],
+  snowman: ["Snow day!", "#cce5e7"],
+  stocking: ["Stockings hung", "#dbdfce"],
+  bell: ["Jingle bells", "#efcfdf"],
+  bauble: ["Deck the halls", "#f7e5d6"],
+  candle: ["Silent night", "#d0d4ec"],
+};
+export const holidayFrames = [
+  ...themes,
+  ["Holly", "#fae9cd", "#c63447", "#c88c27", "holly"],
+  ["Frosty", "#56849a", "#ad2937", "#ffdc83", "snowman"],
+  ["Stockings", "#2a4945", "#ec5652", "#ffc763", "stocking"],
+  ["Bells", "#632743", "#f69091", "#ffd067", "bell"],
+  ["Baubles", "#f7cfcd", "#b93355", "#8e5435", "bauble"],
+  ["Candlelight", "#202a50", "#ed5254", "#ffce63", "candle"],
+].map(([name, paper, accent, gold, motif]) => {
+  const [greeting, swatch] = holidayDetails[motif];
+  const ink = ["cane", "holly", "bauble"].includes(motif) ? "#793445" : paper;
+  return { name, paper, motif, accent, gold, greeting, swatch, ink };
+});
+
+function holidayArt(ctx, frame, x, y, unit) {
+  sprite(ctx, frame.motif, x, y, unit, [
+    frame.accent,
+    "#56a772",
+    frame.gold,
+    "#573b38",
+    "#fffaf0",
+  ]);
+}
+
+function holidayBorder(ctx, w, h, frame) {
+  const cream = "#fff7e5";
+  const ink = frame.ink === frame.paper ? cream : frame.ink;
+  ctx.fillStyle = frame.paper;
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.strokeRect(3.5, 3.5, w - 7, h - 7);
+  ctx.restore();
+  // Center alternating decorations along both edges, including tall four-shot strips.
+  const repeats = Math.floor((h - 53) / 24);
+  for (let i = 0; i < repeats; i++) {
+    const y = 10 + ((h - 53) * (i + 0.5)) / repeats;
+    for (const x of [12, w - 12]) {
+      if (i % 2 === 0) holidayArt(ctx, frame, x - 5, y - 6, 1.4);
+      else sprite(ctx, "star", x - 3, y - 3, 1.2, [null, null, frame.gold]);
+    }
+  }
+  const bulbs = [frame.gold, frame.accent, ink, "#70b98d"];
+  for (let i = 0; i < 17; i++) {
+    const x = 10 + (i * (w - 20)) / 16;
+    const y = 8 + Math.sin((i * Math.PI) / 4) ** 2 * 4;
+    ctx.fillStyle = ink;
+    ctx.fillRect(x - 1, y - 2, 2, 2);
+    ctx.fillStyle = bulbs[i % 4];
+    ctx.fillRect(x - 2, y, 4, 4);
+  }
+  holidayArt(ctx, frame, 12, h - 32, 2.7);
+  holidayArt(ctx, frame, w - 31, h - 32, 2.7);
+  ctx.fillStyle = ink;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "700 18px Pixel, monospace";
+  ctx.fillText(frame.greeting, w / 2, h - 25, w - 76);
+  ctx.font = "600 7px DM, sans-serif";
+  ctx.fillText("P O C K E T   B O O T H", w / 2, h - 11);
+}
 
 const motifs = {
   heart: ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"],
@@ -99,6 +179,20 @@ export function swatchPattern(f) {
   c.width = 64;
   c.height = 48;
   const ctx = c.getContext("2d");
+  if (f.greeting) {
+    ctx.fillStyle = f.swatch;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.globalAlpha = 0.72;
+    for (const [x, y] of [
+      [8, 3],
+      [40, 27],
+    ])
+      holidayArt(ctx, f, x, y, 2);
+    ctx.fillStyle = "#fff9e6";
+    ctx.fillRect(46, 8, 4, 4);
+    ctx.fillRect(15, 34, 4, 4);
+    return c.toDataURL();
+  }
   pattern(ctx, 64, 48, { ...f, paper: f.swatch }, 1);
   ctx.fillStyle = f.swatch;
   ctx.globalAlpha = 0.62;
@@ -115,19 +209,24 @@ export function cover(ctx, img, x, y, w, h) {
 }
 export function makePrint(layout, frame, photos, preview = false) {
   const { cols, rows } = layout,
-    margin = 16,
+    margin = frame.greeting ? 21 : 16,
     gap = 8,
     cell = cols === 1 ? 210 : 150,
     cellH = Math.round(cell * (rows === 1 ? 0.95 : 0.72));
   const w = margin * 2 + cols * cell + (cols - 1) * gap,
-    h = margin + rows * cellH + (rows - 1) * gap + (rows === 1 ? 58 : 41);
+    h =
+      margin +
+      rows * cellH +
+      (rows - 1) * gap +
+      (frame.greeting ? 43 : rows === 1 ? 58 : 41);
   const scale = preview ? 0.85 : cols === 1 ? 4 : 3.4;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);
   const ctx = canvas.getContext("2d");
   ctx.scale(canvas.width / w, canvas.height / h);
-  pattern(ctx, w, h, frame);
+  if (frame.greeting) holidayBorder(ctx, w, h, frame);
+  else pattern(ctx, w, h, frame);
   for (let i = 0; i < rows * cols; i++) {
     const x = margin + (i % cols) * (cell + gap),
       y = margin + Math.floor(i / cols) * (cellH + gap);
@@ -153,6 +252,7 @@ export function makePrint(layout, frame, photos, preview = false) {
       }
     }
   }
+  if (frame.greeting) return canvas;
   const labelW = Math.min(w - 10, 148);
   ctx.fillStyle = frame.paper;
   ctx.fillRect((w - labelW) / 2, h - 29, labelW, 20);
