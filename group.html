@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Christmas Group Booth · Pocket Booth</title>
+    <link rel="icon" href="assets/camera.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="group.css" />
+  </head>
+  <body class="group">
+    <header>
+      <div class="navwrap">
+        <a class="brand" href="./"
+          ><img src="assets/camera.svg" width="40" height="34" alt="" />Pocket
+          Booth</a
+        >
+        <nav>
+          <a href="./">Solo studio</a><button id="recent">My booths</button>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <h1>Group booth <span aria-hidden="true">❄</span></h1>
+          <p id="subtitle">
+            Make a Christmas photo together, wherever you are.
+          </p>
+        </div>
+        <a id="new" href="group.html" hidden>+ New booth</a>
+      </div>
+      <div class="room">
+        <section class="stage">
+          <div class="stage-bar">
+            <strong id="progress">Live preview</strong>
+            <div id="rounds"></div>
+          </div>
+          <div class="backdrop">
+            <div id="paper">
+              <canvas id="card"></canvas>
+              <div id="targets"></div>
+            </div>
+          </div>
+          <div class="stage-bar">
+            <span id="caption"></span
+            ><button id="download" class="key smallkey" hidden>
+              Download PNG ↓
+            </button>
+          </div>
+        </section>
+        <section class="settings">
+          <div class="panel-head">
+            <h2 id="panelTitle">Opening booth…</h2>
+            <button id="change" hidden>Customize</button>
+          </div>
+          <div class="inside">
+            <form id="custom" hidden>
+              <div id="groupSize">
+                <div class="row">
+                  <label>People<select id="size"></select></label
+                  ><label
+                    >Poses per person<select id="poses">
+                      <option value="1">1 photo</option>
+                      <option value="2">2 photos</option>
+                      <option value="3">3 photos</option>
+                    </select></label
+                  >
+                </div>
+                <button type="button" id="nameBtn">
+                  Personal invites by name
+                </button>
+                <div id="inviteNames" hidden>
+                  <p>
+                    Named places are private. Leave a name blank for someone
+                    joining with the group link.
+                  </p>
+                  <div id="names"></div>
+                </div>
+              </div>
+              <label
+                >Greeting<input
+                  id="title"
+                  maxlength="36"
+                  value="Merry Christmas!"
+              /></label>
+              <label
+                >Message<input
+                  id="note"
+                  maxlength="55"
+                  value="Near or far, together at heart"
+              /></label>
+              <fieldset>
+                <legend>Christmas frame</legend>
+                <div id="themes"></div>
+              </fieldset>
+              <div class="row">
+                <label
+                  >Arrangement<select id="columns">
+                    <option value="0">Automatic</option>
+                    <option value="1">Single strip</option>
+                    <option value="2">2 across</option>
+                    <option value="3">3 across</option>
+                    <option value="4">4 across</option>
+                    <option value="5">5 across</option>
+                  </select></label
+                >
+                <label
+                  >Paper color<input type="color" id="color" value="#185343"
+                /></label>
+              </div>
+              <div class="row checks">
+                <label
+                  ><input type="checkbox" id="showNames" checked /> Show
+                  names</label
+                ><label
+                  ><input type="checkbox" id="decor" checked />
+                  Decorations</label
+                >
+              </div>
+              <p id="privacy">
+                Group photos are stored online and visible to participants. The
+                host can delete the booth.
+              </p>
+              <button class="key primary" id="submit">Create booth</button>
+            </form>
+            <div id="manage" hidden>
+              <p>
+                Send the group link to friends, or reserve individual invites
+                below. Keep the host link private.
+              </p>
+              <div class="row">
+                <button class="key primary" id="invite">Copy group link</button
+                ><button class="key smallkey" id="hostLink">Host link</button>
+              </div>
+              <h3>Personal invites</h3>
+              <p>
+                Use one place for yourself. Copying an invite reserves it until
+                you reset it.
+              </p>
+              <div id="members"></div>
+              <div id="memberPages"></div>
+              <button id="remove" class="textbtn">Delete booth</button>
+            </div>
+            <div id="guest" hidden>
+              <button id="editSpot" hidden>Change name or spot</button>
+              <div id="identity">
+                <label
+                  >Your name<input
+                    id="nickname"
+                    maxlength="22"
+                    autocomplete="given-name"
+                    placeholder="Enter a name"
+                /></label>
+                <h3 id="prompt">Pick an open spot</h3>
+                <div id="places"></div>
+                <button class="key primary" id="claim">Join booth</button>
+              </div>
+              <div id="camera" hidden>
+                <div class="row">
+                  <button id="personal">Copy my personal link</button
+                  ><button id="release">Leave spot</button>
+                </div>
+                <div id="finder">
+                  <video id="live" muted autoplay playsinline hidden></video
+                  ><canvas id="draft" width="640" height="640" hidden></canvas
+                  ><span id="empty">Your photo</span><b id="timer"></b>
+                </div>
+                <div id="adjust" hidden>
+                  <label
+                    >Zoom<input
+                      id="zoom"
+                      type="range"
+                      min="1"
+                      max="3"
+                      step=".05"
+                      value="1" /></label
+                  ><small>Drag to position your photo.</small>
+                </div>
+                <div class="row">
+                  <button id="start" class="key smallkey">Camera</button
+                  ><button id="fileBtn" class="key smallkey">Upload</button
+                  ><input type="file" id="file" accept="image/*" hidden />
+                </div>
+                <button id="publish" hidden class="key primary">
+                  Add to print
+                </button>
+              </div>
+              <p id="consent">
+                Your name and submitted photos will be shared with this booth.
+                Keep your personal link to return and edit.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <div id="notice" hidden role="status"></div>
+    <dialog id="popup">
+      <div class="dialog-head">
+        <h2 id="popupTitle"></h2>
+        <button class="round" id="dismiss" aria-label="Close">×</button>
+      </div>
+      <div id="dialogBody"></div>
+    </dialog>
+    <script type="module" src="group.js"></script>
+  </body>
+</html>
