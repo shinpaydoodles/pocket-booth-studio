@@ -2,7 +2,8 @@ import { describe, monitor, peer, send, signal } from "./pairing.js";
 const $ = (id) => document.getElementById(id);
 const preview = $("preview"),
   state = $("state"),
-  key = location.hash.slice(1);
+  intro = state.textContent.trim();
+let key;
 let pc,
   channel,
   track,
@@ -157,11 +158,22 @@ $("snap").onclick = () => send(channel, "shutter");
 $("disconnect").onclick = () =>
   end("Disconnected. Scan a new code to reconnect.");
 // A second scan may reuse the current tab and only change the invitation fragment.
-window.addEventListener("hashchange", () => location.reload());
+function loadInvite() {
+  key = location.hash.slice(1);
+  if (
+    !key ||
+    !window.RTCPeerConnection ||
+    !navigator.mediaDevices?.getUserMedia
+  ) {
+    end(
+      "Open the QR code from Pocket Booth in Safari or Chrome to connect your camera.",
+    );
+    return;
+  }
+  end(intro, true);
+}
+window.addEventListener("hashchange", loadInvite);
 window.addEventListener("pagehide", () =>
   end("Camera stopped. Scan a new code to reconnect."),
 );
-if (!key || !window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia)
-  end(
-    "Open the QR code from Pocket Booth in Safari or Chrome to connect your camera.",
-  );
+loadInvite();
