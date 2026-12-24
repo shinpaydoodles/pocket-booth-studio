@@ -28,6 +28,9 @@
 .group #live.rear {
   transform: none;
 }
+.group #finder #draft {
+  background: white;
+}
 .pair-dialog .pair-content {
   display: grid;
   justify-items: center;

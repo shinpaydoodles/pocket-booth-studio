@@ -156,6 +156,8 @@ $("flip").onclick = async () => {
 $("snap").onclick = () => send(channel, "shutter");
 $("disconnect").onclick = () =>
   end("Disconnected. Scan a new code to reconnect.");
+// A second scan may reuse the current tab and only change the invitation fragment.
+window.addEventListener("hashchange", () => location.reload());
 window.addEventListener("pagehide", () =>
   end("Camera stopped. Scan a new code to reconnect."),
 );

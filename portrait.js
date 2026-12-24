@@ -77,7 +77,7 @@ export function setupCamera(say, submit) {
   }
   function draft(img) {
     if (phone.active) {
-      live.hidden = true;
+      // Keep the video playing behind the draft for retakes on mobile Safari.
       $("timer").textContent = "";
       $("start").disabled = false;
       $("start").textContent = "Retake";
