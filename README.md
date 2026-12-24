@@ -25,3 +25,9 @@ Links grant access to anyone who holds them. Group submissions are stored online
 ### Shared room setup
 
 Use Node.js 24 and `npm ci`. Apply [schema.sql](schema.sql) to a dedicated Neon Postgres database. Set `BOOTH_DATABASE_URL` in the server environment and use `npx vercel dev` for the full application. Keep credentials outside version control. The Vercel function in `api/room.js` validates each room capability and uses a revision check for concurrent writes.
+
+## External phone camera
+
+Select **External camera** above the solo preview or after claiming a Group Booth spot. Scan the QR code with a phone and tap **Connect camera**. Keep the phone page open. Either device can trigger the shutter. In Group Booth, review or retake your photo before choosing **Add to print**. Disconnect on either screen to stop sharing.
+
+A three-minute, single-use link pairs the browsers. The signaling endpoint stores WebRTC connection descriptions in the separate `camera_pairs` table. It removes them after negotiation or cancellation and clears expired entries on the next pairing request. The video travels directly between the browsers. The connection uses STUN for network discovery and requires a network that allows direct WebRTC connections. Use the same Wi-Fi if pairing fails. For existing installations, apply only the `camera_pairs` statements from the schema.

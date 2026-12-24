@@ -8,6 +8,7 @@
     <link rel="icon" href="assets/camera.svg" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="group.css" />
+    <link rel="stylesheet" href="camera.css" />
   </head>
   <body class="group">
     <header>
@@ -178,9 +179,11 @@
                       value="1" /></label
                   ><small>Drag to position your photo.</small>
                 </div>
-                <div class="row">
+                <div class="row camera-buttons">
                   <button id="start" class="key smallkey">Camera</button
                   ><button id="fileBtn" class="key smallkey">Upload</button
+                  ><button id="external" class="key smallkey">
+                    External camera</button
                   ><input type="file" id="file" accept="image/*" hidden />
                 </div>
                 <button id="publish" hidden class="key primary">

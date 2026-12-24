@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Phone camera · Pocket Booth</title>
+    <link rel="icon" href="assets/camera.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="camera.css" />
+  </head>
+  <body class="phone">
+    <main>
+      <div class="brand">
+        <img src="assets/camera.svg" width="37" alt="" />Pocket Booth
+      </div>
+      <section class="device">
+        <div class="device-top">
+          <span><i class="pilot"></i> PHONE CAMERA</span
+          ><button id="disconnect" hidden>Disconnect</button>
+        </div>
+        <div class="screen">
+          <img src="assets/afterglow.webp" class="scene" alt="" />
+          <video id="preview" autoplay playsinline muted hidden></video>
+          <div class="focus" aria-hidden="true">
+            <b></b><b></b><b></b><b></b>
+          </div>
+          <div id="countdown"></div>
+        </div>
+        <p role="status" id="state">
+          Connect to share live video with the booth that showed this QR code.
+          Your microphone stays off.
+        </p>
+        <div class="control-row">
+          <button class="key primary" id="connect">Connect camera</button>
+          <button class="key smallkey" id="flip" hidden>Flip camera</button>
+          <button class="key primary" id="snap" hidden>Take photo</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="phone.js"></script>
+  </body>
+</html>

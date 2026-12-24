@@ -314,7 +314,7 @@ async function preview() {
     for (let i = 0; i < state.poses; i++) {
       const b = button("Pose " + (i + 1), () => {
         if (working) return;
-        portrait.reset();
+        portrait.nextPose();
         pose = i;
         preview();
         if (room?.role === "peer") guestControls();
@@ -461,6 +461,7 @@ function guestControls() {
   $("editSpot").textContent = editingSpot
     ? "Back to photos"
     : "Spot " + (person?.place + 1) + " · Change name or spot";
+  if (!placed || editingSpot) portrait.stopPreview();
   $("camera").hidden = !placed || editingSpot;
   $("claim").textContent = placed
     ? "Save name & spot"
@@ -515,12 +516,14 @@ $("personal").onclick = () => copy(url(room.id, key));
 const portrait = setupCamera(say, async (photo) => {
   const index = pose;
   if (await change("photo", { index, photo })) {
-    portrait.reset();
     say("Photo added to the group print!");
     const next = Array.from({ length: room.poses }, (_, i) => i).find(
       (i) => !me().photos[i],
     );
-    if (next !== undefined) pose = next;
+    if (next !== undefined) {
+      pose = next;
+      portrait.nextPose();
+    } else portrait.reset();
     show();
   }
 });

@@ -1,5 +1,6 @@
 import { layouts, frames, makePrint, swatchPattern, cover } from "./frames.js";
 import { icon } from "./icons.js";
+import { externalCamera } from "./external.js";
 
 const $ = (id) => document.getElementById(id);
 document
@@ -217,6 +218,7 @@ function updateRoll() {
   }
   $("resetRoll").hidden = !shots.length || busy;
   $("uploadBtn").disabled = busy || requesting || filled >= n;
+  $("external").disabled = !phone.active && (busy || requesting || filled >= n);
   $("timerBtn").disabled = busy || requesting;
   $("shutter").querySelector("span").textContent = requesting
     ? "Cancel"
@@ -270,12 +272,34 @@ dialog.addEventListener("click", (e) => {
 $("helpBtn").onclick = () => {
   showDialog("Using the booth");
   body.innerHTML =
-    "<ol><li>Pick a photo layout and one of the twelve frame designs.</li><li>Start the camera and allow camera access. Tap the timer to choose a 3-second, 5-second, or instant shutter.</li><li>Press Take photos and pose for each shot. The upload button also lets you fill the roll with pictures from your device.</li><li>Download the finished print as a PNG. Find saved copies in My prints on this browser.</li></ol>";
+    "<ol><li>Pick a photo layout and one of the twelve frame designs.</li><li>Start the camera and allow camera access, or choose External camera to pair your phone by QR code. Tap the timer to choose a 3-second, 5-second, or instant shutter.</li><li>Press Take photos and pose for each shot. The upload button also lets you fill the roll with pictures from your device.</li><li>Download the finished print as a PNG. Find saved copies in My prints on this browser.</li></ol>";
 };
 const stopBtn = make("button", "stop-camera", "Stop camera");
 stopBtn.hidden = true;
 $("screen").append(stopBtn);
-function stopCamera() {
+const phone = externalCamera({
+  async onStream(feed) {
+    stopCamera(false);
+    stream = feed;
+    video.srcObject = stream;
+    video.classList.remove("mirrored");
+    video.hidden = false;
+    await video.play();
+    if (stream !== feed) return;
+    $("screen").classList.add("live");
+    $("viewStatus").textContent = "PHONE";
+    $("screenCaption").textContent = "EXTERNAL • LIVE VIEW";
+    notify();
+    refresh();
+  },
+  onStop: () => stopBtn.click(),
+  onFlip: (front) => video.classList.toggle("mirrored", front),
+  onShutter: () => {
+    if (!busy && !dialog.open && stream) $("shutter").click();
+  },
+});
+function stopCamera(disconnect = true) {
+  if (disconnect) phone.close();
   cameraRequest++;
   sequence++;
   requesting = false;
@@ -381,6 +405,7 @@ async function snap() {
 }
 async function capture() {
   const token = ++sequence;
+  phone.send("busy");
   busy = true;
   notify();
   refresh();
@@ -390,11 +415,13 @@ async function capture() {
         "SHOT " + (shots.length + 1) + " OF " + count();
       for (let t = timer; t > 0; t--) {
         $("countdown").textContent = t;
+        phone.send(String(t));
         tone(t === 1 ? 760 : 550, 0.08);
         await wait(1000);
         if (token !== sequence) return;
       }
       $("countdown").textContent = "";
+      phone.send("0");
       const shot = await snap();
       if (token !== sequence) return;
       shots.push(shot);
@@ -408,6 +435,7 @@ async function capture() {
     if (token === sequence)
       notify("Couldn’t capture that shot. Try again or upload a photo.");
   } finally {
+    if (token === sequence) phone.send("ready");
     if (token === sequence || !stream) {
       busy = false;
       refresh();

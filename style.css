@@ -234,18 +234,6 @@ h1 {
   border-radius: 50%;
   box-shadow: inset 1px 1px #d3f3cc;
 }
-.speaker {
-  display: flex;
-  gap: 4px;
-  margin-right: 5px;
-}
-.speaker b {
-  width: 4px;
-  height: 12px;
-  border-radius: 2px;
-  background: #9d86b0;
-  box-shadow: 1px 1px 0 #f8eeff;
-}
 .screen {
   position: relative;
   isolation: isolate;

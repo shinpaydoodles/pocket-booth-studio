@@ -1,3 +1,5 @@
+import { externalCamera } from "./external.js";
+
 export function setupCamera(say, submit) {
   const $ = (id) => document.getElementById(id);
   const live = $("live"),
@@ -9,12 +11,41 @@ export function setupCamera(say, submit) {
     offsetX = 0,
     offsetY = 0,
     session = 0;
-  function reset() {
+  const phone = externalCamera({
+    async onStream(stream) {
+      reset(false);
+      feed = stream;
+      live.srcObject = stream;
+      live.classList.add("rear");
+      live.hidden = false;
+      $("empty").hidden = true;
+      await live.play();
+      if (feed === stream) $("start").textContent = "Snap · 3s";
+    },
+    onFlip: (front) => live.classList.toggle("rear", !front),
+    onShutter() {
+      if (
+        !$("camera").hidden &&
+        !$("guest").inert &&
+        !document.querySelector("dialog[open]")
+      )
+        $("start").click();
+    },
+    onStop() {
+      const pending = source;
+      reset();
+      if (pending) draft(pending);
+      say("Phone disconnected.");
+    },
+  });
+  function reset(disconnect = true) {
     session++;
+    if (disconnect) phone.close();
     feed?.getTracks().forEach((track) => track.stop());
     feed = null;
     live.srcObject = null;
     live.hidden = true;
+    live.classList.remove("rear");
     source = null;
     drag = null;
     $("timer").textContent = "";
@@ -45,7 +76,13 @@ export function setupCamera(say, submit) {
     );
   }
   function draft(img) {
-    reset();
+    if (phone.active) {
+      live.hidden = true;
+      $("timer").textContent = "";
+      $("start").disabled = false;
+      $("start").textContent = "Retake";
+      phone.send("retake");
+    } else reset();
     source = img;
     offsetX = offsetY = 0;
     $("zoom").value = 1;
@@ -89,10 +126,21 @@ export function setupCamera(say, submit) {
   };
   $("start").onclick = async () => {
     if (feed) {
+      if (!live.videoWidth || live.readyState < 2) {
+        say("Waiting for the camera…");
+        return;
+      }
+      if (phone.active) {
+        source = null;
+        canvas.hidden = $("adjust").hidden = $("publish").hidden = true;
+        live.hidden = false;
+        phone.send("busy");
+      }
       const current = session;
       $("start").disabled = true;
       for (let i = 3; i > 0; i--) {
         $("timer").textContent = i;
+        phone.send(String(i));
         await new Promise((resolve) => setTimeout(resolve, 1000));
         if (session !== current) return;
       }
@@ -100,8 +148,10 @@ export function setupCamera(say, submit) {
       snapshot.width = live.videoWidth;
       snapshot.height = live.videoHeight;
       const brush = snapshot.getContext("2d");
-      brush.translate(snapshot.width, 0);
-      brush.scale(-1, 1);
+      if (!live.classList.contains("rear")) {
+        brush.translate(snapshot.width, 0);
+        brush.scale(-1, 1);
+      }
       brush.drawImage(live, 0, 0);
       draft(snapshot);
       return;
@@ -148,6 +198,27 @@ export function setupCamera(say, submit) {
     }
     say("This photo is too large. Try another image.");
   };
-  window.addEventListener("pagehide", reset);
-  return { reset };
+  function nextPose() {
+    if (!phone.active) {
+      reset();
+      return;
+    }
+    session++;
+    source = null;
+    canvas.hidden = $("adjust").hidden = $("publish").hidden = true;
+    live.hidden = false;
+    $("timer").textContent = "";
+    $("start").disabled = false;
+    $("start").textContent = "Snap · 3s";
+    phone.send("ready");
+  }
+  window.addEventListener("pagehide", () => reset());
+  function stopPreview() {
+    if (feed || $("start").textContent === "Cancel") {
+      const pending = source;
+      reset();
+      if (pending) draft(pending);
+    }
+  }
+  return { reset, nextPose, stopPreview };
 }
