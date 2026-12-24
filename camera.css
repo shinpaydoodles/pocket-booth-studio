@@ -96,6 +96,72 @@
 .phone #preview:not([hidden]) ~ .focus {
   display: none;
 }
+@media (max-width: 380px) {
+  .studio .device-top:has(.stop-camera:not([hidden])) > span {
+    font-size: 0;
+    gap: 0;
+  }
+  .phone :is(#snap, #flip) {
+    font-size: 16px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .studio .device,
+  .phone .device {
+    padding-inline: 8px;
+  }
+  .studio .device {
+    margin-inline: -6px;
+  }
+  .studio .screen,
+  .phone .screen {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    max-height: calc(100svh - 250px);
+  }
+  .studio .screen.live,
+  .phone .screen:has(#preview:not([hidden])),
+  .group #finder:has(#live:not([hidden])):has(#draft[hidden]) {
+    aspect-ratio: clamp(0.5625, var(--feed-ratio, 0.75), 0.8);
+    max-height: calc(100svh - 150px);
+    background: #211d29;
+  }
+  .studio:has(.screen.live) .intro,
+  .studio .screen.live :is(.focus, .hud, .screen-caption) {
+    display: none;
+  }
+  .studio:has(.screen.live) .device {
+    margin-top: 10px;
+    scroll-margin-block: 10px;
+  }
+  .studio .slot:has(img) {
+    height: clamp(56px, 10svh, 90px);
+  }
+  .studio .print-zone img {
+    max-height: 60svh;
+  }
+  .group #finder {
+    width: 100%;
+  }
+  .group #camera {
+    scroll-margin-block: 10px;
+  }
+  .group #finder:has(#live:not([hidden])):has(#draft[hidden]) {
+    max-height: calc(100svh - 175px);
+  }
+  .phone:has(#preview:not([hidden])) .brand {
+    display: none;
+  }
+  .phone .screen:has(#preview:not([hidden])) {
+    max-height: calc(100svh - 216px);
+  }
+  .phone #state {
+    margin-top: 10px;
+    font-size: 13px;
+  }
+}
 @media (max-height: 500px) and (orientation: landscape) {
   .phone main {
     width: min(92%, 850px);

@@ -253,10 +253,14 @@ h1 {
   width: 100%;
   height: 100%;
   inset: 0;
-  object-fit: cover;
 }
 .scene {
+  object-fit: cover;
   image-rendering: pixelated;
+}
+#video {
+  object-fit: contain;
+  background: #211d29;
 }
 #video.mirrored {
   transform: scaleX(-1);
@@ -486,7 +490,7 @@ h1 {
 .slot img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   position: absolute;
 }
 .slot .icon {
@@ -747,6 +751,7 @@ dialog::backdrop {
   position: relative;
   max-height: 46dvh;
   max-width: 94%;
+  object-fit: contain;
   box-shadow: 1px 3px 6px #55435b40;
 }
 .printing img {
@@ -976,9 +981,8 @@ dialog::backdrop {
   }
 }
 .stop-camera {
-  position: absolute;
-  bottom: 7px;
-  right: 7px;
+  margin-left: auto;
+  margin-right: 8px;
   border: 1px solid #ffffff94;
   color: white;
   background: #392e46c4;

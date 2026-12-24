@@ -1,9 +1,11 @@
 import { describe, monitor, peer, send, signal } from "./pairing.js";
+import { cameraOptions, fitCamera } from "./camera-view.js";
 const $ = (id) => document.getElementById(id);
 const preview = $("preview"),
   state = $("state"),
   intro = state.textContent.trim();
 let key;
+fitCamera(preview);
 let pc,
   channel,
   track,
@@ -30,14 +32,9 @@ function end(message, retry = false) {
   state.textContent = message;
 }
 async function camera(selfie, token) {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: {
-      facingMode: { ideal: selfie ? "user" : "environment" },
-      width: { ideal: 1920 },
-      height: { ideal: 1080 },
-    },
-  });
+  const stream = await navigator.mediaDevices.getUserMedia(
+    cameraOptions(selfie ? "user" : "environment"),
+  );
   const next = stream.getVideoTracks()[0];
   if (token !== session) {
     next.stop();

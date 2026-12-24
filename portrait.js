@@ -1,10 +1,17 @@
 import { externalCamera } from "./external.js";
+import { cameraOptions, fitCamera } from "./camera-view.js";
 
 export function setupCamera(say, submit) {
   const $ = (id) => document.getElementById(id);
   const live = $("live"),
     canvas = $("draft"),
     ctx = canvas.getContext("2d");
+  fitCamera(live);
+  function showPreview() {
+    if (matchMedia("(max-width: 760px)").matches) {
+      $("camera").scrollIntoView({ block: "nearest" });
+    }
+  }
   let feed,
     source,
     drag,
@@ -20,7 +27,10 @@ export function setupCamera(say, submit) {
       live.hidden = false;
       $("empty").hidden = true;
       await live.play();
-      if (feed === stream) $("start").textContent = "Snap · 3s";
+      if (feed === stream) {
+        $("start").textContent = "Snap · 3s";
+        showPreview();
+      }
     },
     onFlip: (front) => live.classList.toggle("rear", !front),
     onShutter() {
@@ -59,12 +69,12 @@ export function setupCamera(say, submit) {
   function draw() {
     if (!source) return;
     const scale =
-      (640 / Math.min(source.width, source.height)) * Number($("zoom").value);
+      (640 / Math.max(source.width, source.height)) * Number($("zoom").value);
     const w = source.width * scale,
       h = source.height * scale;
     const clamp = (v, range) => Math.max(-range, Math.min(v, range));
-    offsetX = clamp(offsetX, (w - 640) / 2);
-    offsetY = clamp(offsetY, (h - 640) / 2);
+    offsetX = clamp(offsetX, Math.max(0, (w - 640) / 2));
+    offsetY = clamp(offsetY, Math.max(0, (h - 640) / 2));
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, 640, 640);
     ctx.drawImage(
@@ -164,10 +174,9 @@ export function setupCamera(say, submit) {
     const current = session;
     $("start").textContent = "Cancel";
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 1280 } },
-        audio: false,
-      });
+      const stream = await navigator.mediaDevices.getUserMedia(
+        cameraOptions("user"),
+      );
       if (current !== session) {
         stream.getTracks().forEach((t) => t.stop());
         return;
@@ -180,7 +189,10 @@ export function setupCamera(say, submit) {
         if (current === session) reset();
       };
       await live.play();
-      if (session === current) $("start").textContent = "Snap · 3s";
+      if (session === current) {
+        $("start").textContent = "Snap · 3s";
+        showPreview();
+      }
     } catch {
       if (session === current) {
         reset();
@@ -211,6 +223,7 @@ export function setupCamera(say, submit) {
     $("start").disabled = false;
     $("start").textContent = "Snap · 3s";
     phone.send("ready");
+    showPreview();
   }
   window.addEventListener("pagehide", () => reset());
   function stopPreview() {

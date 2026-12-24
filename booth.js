@@ -4,8 +4,8 @@ import {
   holidayFrames,
   makePrint,
   swatchPattern,
-  cover,
 } from "./frames.js";
+import { cameraOptions, fitCamera } from "./camera-view.js";
 import { icon } from "./icons.js";
 import { externalCamera } from "./external.js";
 
@@ -17,6 +17,7 @@ const video = $("video"),
   dialog = $("dialog"),
   body = $("dialogBody");
 dialog.setAttribute("aria-labelledby", "dialogTitle");
+fitCamera(video);
 let layout = layouts[0],
   collection = holidayFrames,
   frame = collection[0],
@@ -319,7 +320,18 @@ $("helpBtn").onclick = () => {
 };
 const stopBtn = make("button", "stop-camera", "Stop camera");
 stopBtn.hidden = true;
-$("screen").append(stopBtn);
+$("external").before(stopBtn);
+function showCamera(external) {
+  stopBtn.hidden = external;
+  $("screen").classList.add("live");
+  $("viewStatus").textContent = external ? "PHONE" : "LIVE";
+  $("screenCaption").textContent = external
+    ? "EXTERNAL • LIVE VIEW"
+    : "CAM 01 • LIVE VIEW";
+  if (matchMedia("(max-width: 760px)").matches) {
+    $("screen").closest(".device").scrollIntoView({ block: "nearest" });
+  }
+}
 const phone = externalCamera({
   async onStream(feed) {
     stopCamera(false);
@@ -329,9 +341,7 @@ const phone = externalCamera({
     video.hidden = false;
     await video.play();
     if (stream !== feed) return;
-    $("screen").classList.add("live");
-    $("viewStatus").textContent = "PHONE";
-    $("screenCaption").textContent = "EXTERNAL • LIVE VIEW";
+    showCamera(true);
     notify();
     refresh();
   },
@@ -370,20 +380,16 @@ async function startCamera() {
   drawLayouts();
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw Error("unavailable");
-    const feed = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        facingMode: { ideal: "user" },
-        width: { ideal: 1920 },
-        height: { ideal: 1080 },
-      },
-    });
+    const feed = await navigator.mediaDevices.getUserMedia(
+      cameraOptions("user"),
+    );
     if (request !== cameraRequest) {
       feed.getTracks().forEach((t) => t.stop());
       return;
     }
     stream = feed;
     video.srcObject = feed;
+    video.hidden = false;
     await video.play();
     if (request !== cameraRequest) return;
     const track = feed.getVideoTracks()[0];
@@ -400,11 +406,7 @@ async function startCamera() {
       );
       refresh();
     };
-    video.hidden = false;
-    stopBtn.hidden = false;
-    $("screen").classList.add("live");
-    $("viewStatus").textContent = "LIVE";
-    $("screenCaption").textContent = "CAM 01 • LIVE VIEW";
+    showCamera(false);
   } catch (err) {
     if (request !== cameraRequest) return;
     stopCamera();
@@ -427,17 +429,18 @@ function readImage(src) {
   });
 }
 async function snap() {
-  if (!video.videoWidth) throw Error("Camera is still starting");
-  const c = document.createElement("canvas"),
-    r = $("screen").clientWidth / $("screen").clientHeight;
-  c.width = Math.min(1600, video.videoWidth);
-  c.height = Math.round(c.width / r);
+  const { videoWidth, videoHeight } = video;
+  if (!videoWidth || !videoHeight) throw Error("Camera is still starting");
+  const c = document.createElement("canvas");
+  const scale = Math.min(1, 1600 / Math.max(videoWidth, videoHeight));
+  c.width = Math.round(videoWidth * scale);
+  c.height = Math.round(videoHeight * scale);
   const ctx = c.getContext("2d");
   if (video.classList.contains("mirrored")) {
     ctx.translate(c.width, 0);
     ctx.scale(-1, 1);
   }
-  cover(ctx, video, 0, 0, c.width, c.height);
+  ctx.drawImage(video, 0, 0, c.width, c.height);
   const flash = $("screen").querySelector(".flash");
   flash.classList.remove("flashing");
   void flash.offsetWidth;

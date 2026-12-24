@@ -199,27 +199,35 @@ export function swatchPattern(f) {
   ctx.fillRect(0, 0, 64, 48);
   return c.toDataURL();
 }
-export function cover(ctx, img, x, y, w, h) {
-  const iw = img.videoWidth || img.naturalWidth || img.width,
-    ih = img.videoHeight || img.naturalHeight || img.height;
-  const factor = Math.max(w / iw, h / ih),
-    sw = w / factor,
-    sh = h / factor;
-  ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
+function fitPhoto(ctx, img, x, y, w, h) {
+  const scale = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+  const width = img.naturalWidth * scale;
+  const height = img.naturalHeight * scale;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(x, y, w, h);
+  ctx.drawImage(img, x + (w - width) / 2, y + (h - height) / 2, width, height);
 }
 export function makePrint(layout, frame, photos, preview = false) {
   const { cols, rows } = layout,
     margin = frame.greeting ? 21 : 16,
     gap = 8,
-    cell = cols === 1 ? 210 : 150,
-    cellH = Math.round(cell * (rows === 1 ? 0.95 : 0.72));
+    cell = cols === 1 ? 210 : 150;
+  // Let portrait photos expand their own row, even in a mixed camera roll.
+  const rowHeights = Array.from({ length: rows }, (_, row) => {
+    const images = photos.slice(row * cols, (row + 1) * cols);
+    const ratio = Math.max(
+      rows === 1 ? 0.95 : 0.72,
+      ...images.map((img) => img.naturalHeight / img.naturalWidth),
+    );
+    return Math.round(cell * Math.min(16 / 9, ratio));
+  });
   const w = margin * 2 + cols * cell + (cols - 1) * gap,
     h =
       margin +
-      rows * cellH +
+      rowHeights.reduce((sum, height) => sum + height, 0) +
       (rows - 1) * gap +
       (frame.greeting ? 43 : rows === 1 ? 58 : 41);
-  const scale = preview ? 0.85 : cols === 1 ? 4 : 3.4;
+  const scale = preview ? 0.85 : Math.min(cols === 1 ? 4 : 3.4, 4096 / h);
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);
@@ -227,12 +235,13 @@ export function makePrint(layout, frame, photos, preview = false) {
   ctx.scale(canvas.width / w, canvas.height / h);
   if (frame.greeting) holidayBorder(ctx, w, h, frame);
   else pattern(ctx, w, h, frame);
+  let y = margin;
   for (let i = 0; i < rows * cols; i++) {
-    const x = margin + (i % cols) * (cell + gap),
-      y = margin + Math.floor(i / cols) * (cellH + gap);
+    const x = margin + (i % cols) * (cell + gap);
+    const cellH = rowHeights[Math.floor(i / cols)];
     ctx.fillStyle = "#fff9";
     ctx.fillRect(x - 2, y - 2, cell + 4, cellH + 4);
-    if (photos[i]) cover(ctx, photos[i], x, y, cell, cellH);
+    if (photos[i]) fitPhoto(ctx, photos[i], x, y, cell, cellH);
     else {
       ctx.fillStyle = frame.ink;
       ctx.fillRect(x, y, cell, cellH);
@@ -251,6 +260,7 @@ export function makePrint(layout, frame, photos, preview = false) {
         ctx.fillRect(x + k * step, y + bank, step + 0.25, cellH - bank);
       }
     }
+    if ((i + 1) % cols === 0) y += cellH + gap;
   }
   if (frame.greeting) return canvas;
   const labelW = Math.min(w - 10, 148);

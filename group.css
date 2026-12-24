@@ -316,9 +316,10 @@ legend {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 #live {
+  background: #1a2925;
   transform: scaleX(-1);
 }
 #draft {
