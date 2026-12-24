@@ -265,6 +265,8 @@ new ResizeObserver(fit).observe(document.querySelector(".backdrop"));
 const me = () => room?.people[room.who];
 const occupant = (i) => room?.people.find((p) => p.place === i);
 function choose(i) {
+  if (working || (room.role === "join" && room.people.every((p) => p.reserved)))
+    return;
   if (occupant(i) && occupant(i) !== me()) return;
   selected = i;
   if (me()?.place != null) editingSpot = true;
@@ -331,7 +333,9 @@ async function preview() {
     targets.forEach((rect, i) => {
       const b = button("", () => choose(i));
       b.setAttribute("aria-label", "Choose spot " + (i + 1));
-      b.disabled = !!occupant(i) && occupant(i) !== me();
+      b.disabled =
+        (!!occupant(i) && occupant(i) !== me()) ||
+        (room.role === "join" && room.people.every((p) => p.reserved));
       for (const [k, v] of Object.entries(rect)) b.style[k] = v + "%";
       $("targets").append(b);
     });
@@ -433,6 +437,7 @@ $("editSpot").onclick = () => {
   highlight();
 };
 function guestControls() {
+  const full = room.role === "join" && room.people.every((p) => p.reserved);
   const person = me(),
     placed = person?.place != null;
   if (selected !== null && occupant(selected) && occupant(selected) !== person)
@@ -445,7 +450,7 @@ function guestControls() {
     const at = occupant(i),
       taken = !!at && at !== person;
     const b = button(String(i + 1) + (taken ? " ×" : ""), () => choose(i));
-    b.disabled = taken;
+    b.disabled = taken || full;
     b.setAttribute("aria-label", "Spot " + (i + 1) + (taken ? ", taken" : ""));
     b.setAttribute("aria-pressed", String(i === (selected ?? person?.place)));
     $("places").append(b);
@@ -462,7 +467,7 @@ function guestControls() {
     : room.role === "join"
       ? "Join booth"
       : "Claim spot";
-  $("claim").disabled = selected === null && !placed;
+  $("claim").disabled = full || (selected === null && !placed);
   $("claim").hidden =
     placed &&
     (selected === null || selected === person.place) &&
@@ -470,12 +475,12 @@ function guestControls() {
   $("empty").textContent = person?.photos[pose]
     ? "Photo added · Replace it?"
     : "Pose " + (pose + 1) + " · Your photo";
-  if (room.role === "join" && room.people.every((p) => p.reserved))
+  if (full)
     $("prompt").textContent =
       "Every place is reserved. Use your personal link.";
 }
 $("nickname").oninput = guestControls;
-let pendingKey = crypto.randomUUID();
+const pendingKey = crypto.randomUUID();
 $("claim").onclick = async () => {
   const name = $("nickname").value.trim();
   if (!name) {
@@ -609,10 +614,11 @@ async function start() {
     if (room.role !== "join") remember();
     $("nickname").value = me()?.name || "";
     show();
-    setInterval(() => refresh(), 5000);
-    document.addEventListener("visibilitychange", () => refresh());
   } catch (error) {
     unavailable(error.message);
   }
 }
-start();
+start().then(() => {
+  setInterval(() => refresh(), 5000);
+  document.addEventListener("visibilitychange", () => refresh());
+});

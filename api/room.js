@@ -17,7 +17,7 @@ function integer(value, min, max) {
   return value;
 }
 function design(data) {
-  check(data && /^#[0-9a-f]{6}$/i.test(data.color));
+  check(typeof data?.color === "string" && /^#[0-9a-f]{6}$/i.test(data.color));
   return {
     title: clean(data.title, 36) || "Merry Christmas!",
     note: clean(data.note, 55),
@@ -65,7 +65,7 @@ function view(id, room, revision, key) {
     poses: room.poses,
     ...(host ? { join: room.join } : {}),
     people: room.people.map(({ name, place, photos, reserved, key }) => ({
-      name,
+      name: auth.role === "join" ? "" : name,
       place,
       reserved,
       photos: auth.role === "join" ? [] : photos,
@@ -100,7 +100,11 @@ function update(room, data) {
     return data.key;
   }
   if (role === "join") {
-    check(data.action === "join" && uuid.test(data.personal));
+    check(
+      data.action === "join" &&
+        typeof data.personal === "string" &&
+        uuid.test(data.personal),
+    );
     // Reuse a browser-generated key when a request is retried after a lost response.
     if (room.people.some((p) => p.key === data.personal)) return data.personal;
     check(data.personal !== room.join && data.personal !== room.host);
