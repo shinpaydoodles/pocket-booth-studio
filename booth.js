@@ -1,10 +1,4 @@
-import {
-  layouts,
-  frames,
-  holidayFrames,
-  makePrint,
-  swatchPattern,
-} from "./frames.js";
+import { layouts, allFrames, makePrint, swatchPattern } from "./frames.js";
 import { cameraOptions, fitCamera } from "./camera-view.js";
 import { icon } from "./icons.js";
 import { externalCamera } from "./external.js";
@@ -21,8 +15,7 @@ const video = $("video"),
 dialog.setAttribute("aria-labelledby", "dialogTitle");
 fitCamera(video);
 let layout = layouts[0],
-  collection = holidayFrames,
-  frame = collection[0],
+  frame = allFrames[0],
   page = 0,
   timer = 3,
   shots = [];
@@ -44,12 +37,16 @@ const make = (tag, className, text) => {
   if (text) el.textContent = text;
   return el;
 };
-const swatches = new Map(
-  [...frames, ...holidayFrames].map((choice) => [
-    choice,
-    swatchPattern(choice),
-  ]),
-);
+const swatches = new Map();
+$("frameCount").textContent = allFrames.length + " frames";
+const pageSize = 6;
+const pages = [];
+for (const name of new Set(allFrames.map((f) => f.collection))) {
+  $("collection").add(new Option(name, name));
+  const collection = allFrames.filter((f) => f.collection === name);
+  for (let i = 0; i < collection.length; i += pageSize)
+    pages.push(collection.slice(i, i + pageSize));
+}
 const sessionPrints = new Map();
 let dbPromise;
 function db() {
@@ -205,13 +202,12 @@ function drawLayouts() {
     box.append(btn);
   }
 }
-function chooseCollection(christmas) {
-  collection = christmas ? holidayFrames : frames;
-  frame = collection[0];
-  page = 0;
+function showPage(index, selected = pages[index][0]) {
+  page = index;
+  frame = selected;
+  $("collection").value = frame.collection;
+  const christmas = frame.collection === "Christmas";
   document.body.classList.toggle("christmas", christmas);
-  $("christmas").setAttribute("aria-pressed", String(christmas));
-  $("classic").setAttribute("aria-pressed", String(!christmas));
   $("edition").textContent = christmas
     ? "CHRISTMAS EDITION"
     : "DIGITAL PHOTOBOOTH";
@@ -223,29 +219,32 @@ function chooseCollection(christmas) {
   document.querySelector('meta[name="theme-color"]').content = christmas
     ? "#fbf8ed"
     : "#fbf8ff";
+  rememberFrame();
   drawFrames();
 }
-for (const id of ["classic", "christmas"]) {
-  $(id).onclick = () => {
-    if ($(id).getAttribute("aria-pressed") === "true") return;
-    chooseCollection(id === "christmas");
-    try {
-      localStorage.setItem("solo-collection", id);
-    } catch {}
-  };
+function rememberFrame() {
+  try {
+    localStorage.setItem("solo-collection", frame.collection.toLowerCase());
+    localStorage.setItem("solo-frame", frame.name);
+  } catch {}
 }
+$("collection").onchange = () =>
+  showPage(
+    pages.findIndex((items) => items[0].collection === $("collection").value),
+  );
 function drawFrames() {
-  $("classic").disabled = $("christmas").disabled = busy;
+  $("collection").disabled = busy;
   const box = $("frames");
   box.replaceChildren();
-  collection.slice(page * 6, page * 6 + 6).forEach((choice) => {
+  pages[page].forEach((choice) => {
     const btn = make(
       "button",
       "frame-btn" + (frame === choice ? " chosen" : ""),
     );
     btn.setAttribute("aria-pressed", String(frame === choice));
     const swatch = make("span", "swatch");
-    swatch.style.setProperty("--swatch", choice.swatch);
+    if (!swatches.has(choice)) swatches.set(choice, swatchPattern(choice));
+    swatch.style.setProperty("--swatch", choice.swatch || choice.paper);
     swatch.style.backgroundImage = "url(" + swatches.get(choice) + ")";
     const canvas = makePrint(layout, choice, [], true);
     canvas.setAttribute("aria-hidden", "true");
@@ -254,23 +253,21 @@ function drawFrames() {
     btn.disabled = busy;
     btn.onclick = () => {
       frame = choice;
-      drawFrames();
+      rememberFrame();
+      for (const option of box.children) {
+        option.classList.toggle("chosen", option === btn);
+        option.setAttribute("aria-pressed", String(option === btn));
+      }
       tone(620, 0.05);
     };
     box.append(btn);
   });
-  $("pageLabel").textContent = page + 1 + " of 2";
+  $("pageLabel").textContent = "Page " + (page + 1) + " of " + pages.length;
   $("prev").disabled = page === 0 || busy;
-  $("next").disabled = page === 1 || busy;
+  $("next").disabled = page === pages.length - 1 || busy;
 }
-$("prev").onclick = () => {
-  page = 0;
-  drawFrames();
-};
-$("next").onclick = () => {
-  page = 1;
-  drawFrames();
-};
+$("prev").onclick = () => showPage(page - 1);
+$("next").onclick = () => showPage(page + 1);
 function updateRoll(newShot = false) {
   const n = count(),
     filled = Math.min(n, shots.length);
@@ -353,7 +350,7 @@ dialog.addEventListener("click", (e) => {
 $("helpBtn").onclick = () => {
   showDialog("Using the booth");
   body.innerHTML =
-    "<ol><li>Pick a photo layout, then choose a Christmas or Classic frame.</li><li>Start the camera and allow camera access, or choose External camera to pair your phone by QR code. Tap the timer to choose a 3-second, 5-second, or instant shutter.</li><li>Press Take photos and pose for each shot. The upload button also lets you fill the roll with pictures from your device.</li><li>Download the finished print as a PNG. Find saved copies in My prints on this browser.</li></ol>";
+    "<ol><li>Pick a photo layout. Choose a collection under Frame design or use the arrows to browse all 48 frames. Tap your favorite to select it.</li><li>Start the camera and allow camera access, or choose External camera to pair your phone by QR code. Tap the timer to choose a 3-second, 5-second, or instant shutter.</li><li>Press Take photos and pose for each shot. The upload button also lets you fill the roll with pictures from your device.</li><li>Download the finished print as a PNG. Find saved copies in My prints on this browser.</li></ol>";
 };
 const stopBtn = make("button", "stop-camera", "Stop camera");
 stopBtn.hidden = true;
@@ -743,10 +740,17 @@ window.addEventListener("pagehide", () => {
   refresh();
 });
 soundUI();
-let christmasDefault = true;
 try {
-  christmasDefault = localStorage.getItem("solo-collection") !== "classic";
+  const saved = localStorage.getItem("solo-frame");
+  const category = localStorage.getItem("solo-collection");
+  frame =
+    allFrames.find((f) => f.name === saved) ??
+    allFrames.find((f) => f.collection.toLowerCase() === category) ??
+    frame;
 } catch {}
-chooseCollection(christmasDefault);
+showPage(
+  pages.findIndex((items) => items.includes(frame)),
+  frame,
+);
 refresh();
 document.fonts.ready.then(drawFrames);

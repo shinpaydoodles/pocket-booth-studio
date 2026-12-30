@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
+import { groupFrames, defaultGreeting } from "../frame-catalog.js";
 
 function check(
   ok,
@@ -18,10 +19,11 @@ function integer(value, min, max) {
 }
 function design(data) {
   check(typeof data?.color === "string" && /^#[0-9a-f]{6}$/i.test(data.color));
+  const theme = integer(data.theme, 0, groupFrames.length - 1);
   return {
-    title: clean(data.title, 36) || "Merry Christmas!",
+    title: clean(data.title, 36) || defaultGreeting(groupFrames[theme]),
     note: clean(data.note, 55),
-    theme: integer(data.theme, 0, 5),
+    theme,
     color: data.color,
     columns: integer(data.columns, 0, 5),
     names: !!data.names,

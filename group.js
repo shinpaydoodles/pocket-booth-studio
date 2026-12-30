@@ -1,4 +1,6 @@
-import { themes, renderPrint } from "./christmas.js";
+import { renderPrint, sprite } from "./christmas.js";
+import { groupFrames, defaultGreeting } from "./frame-catalog.js";
+import { emblem } from "./illustrations.js";
 import { setupCamera } from "./portrait.js";
 import { printTray } from "./effects.js";
 import { afterDownload } from "./share.js";
@@ -159,7 +161,7 @@ function readDesign() {
   return {
     theme,
     color: $("color").value,
-    title: $("title").value.trim() || "Merry Christmas!",
+    title: $("title").value.trim() || defaultGreeting(groupFrames[theme]),
     note: $("note").value.trim(),
     columns: +$("columns").value,
     names: $("showNames").checked,
@@ -178,23 +180,56 @@ function sample() {
       })),
   };
 }
-function markThemes() {
-  [...$("themes").children].forEach((b, i) =>
-    b.setAttribute("aria-pressed", String(i === theme)),
-  );
+let automaticGreeting = true;
+$("title").oninput = () => {
+  automaticGreeting = false;
+};
+for (const name of new Set(groupFrames.map((f) => f.collection)))
+  $("collection").add(new Option(name, name));
+function chooseTheme(index) {
+  const next = groupFrames[index];
+  if (automaticGreeting) $("title").value = defaultGreeting(next);
+  theme = index;
+  $("color").value = next.paper;
+  markThemes();
+  preview();
 }
-themes.forEach(([name, color], i) => {
-  const b = button(name, () => {
-    theme = i;
-    $("color").value = color;
-    markThemes();
-    preview();
-  });
-  const swatch = make("i", "");
-  swatch.style.background = color;
-  b.prepend(swatch);
-  $("themes").append(b);
-});
+$("collection").onchange = () =>
+  chooseTheme(
+    groupFrames.findIndex((f) => f.collection === $("collection").value),
+  );
+function markThemes() {
+  const current = groupFrames[theme].collection;
+  $("collection").value = current;
+  const box = $("themes");
+  if (box.dataset.collection !== current) {
+    box.dataset.collection = current;
+    box.replaceChildren();
+    groupFrames.forEach((frame, i) => {
+      if (frame.collection !== current) return;
+      const b = button(frame.name, () => chooseTheme(i));
+      b.dataset.index = i;
+      const swatch = make("canvas", "");
+      swatch.width = swatch.height = 48;
+      swatch.style.background = frame.paper;
+      swatch.setAttribute("aria-hidden", "true");
+      const ctx = swatch.getContext("2d");
+      if (frame.trim) emblem(ctx, frame, 24, 24, 40);
+      else
+        sprite(ctx, frame.motif, 6, 4, 5, [
+          frame.accent,
+          "#5bad79",
+          frame.gold,
+          "#644336",
+          "#fff5df",
+        ]);
+      b.prepend(swatch);
+      box.append(b);
+    });
+  }
+  for (const b of box.children)
+    b.setAttribute("aria-pressed", String(+b.dataset.index === theme));
+}
 for (let i = 2; i <= 10; i++) $("size").add(new Option(i + " people", i));
 $("size").value = 6;
 function names() {
@@ -229,7 +264,9 @@ $("nameBtn").onclick = () => {
 };
 markThemes();
 $("size").onchange = names;
-$("custom").oninput = () => preview();
+$("custom").oninput = (event) => {
+  if (event.target !== $("collection")) preview();
+};
 $("custom").onsubmit = (event) => {
   event.preventDefault();
   if (room) change("edit", { design: readDesign() });
@@ -245,6 +282,7 @@ $("change").onclick = () => {
   editing = !editing;
   const d = room.design;
   theme = d.theme;
+  automaticGreeting = false;
   markThemes();
   for (const prop of ["color", "columns", "title", "note"])
     $(prop).value = d[prop];
@@ -364,10 +402,13 @@ $("download").onclick = async () => {
   }
   const tray = printTray(img, true);
   const link = make("a", "Save PNG ↓");
-  link.download = "pocket-booth-christmas.png";
+  const festive = groupFrames[room.design.theme].collection === "Christmas";
+  link.download = festive
+    ? "pocket-booth-christmas.png"
+    : "pocket-booth-group.png";
   link.href = img.src;
   link.onclick = () => afterDownload(tray, blob, link.download, img.src);
-  popup("Your Christmas print", tray, link);
+  popup(festive ? "Your Christmas print" : "Your group print", tray, link);
   $("popup").addEventListener("close", () => URL.revokeObjectURL(img.src), {
     once: true,
   });

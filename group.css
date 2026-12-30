@@ -250,9 +250,22 @@ legend {
   align-items: center;
   gap: 5px;
 }
-#themes i {
-  width: 13px;
-  height: 13px;
+.group .frame-heading {
+  width: 100%;
+  line-height: 30px;
+}
+.group #collection {
+  float: right;
+  width: auto;
+  height: 30px;
+  padding-block: 1px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#themes canvas {
+  width: 19px;
+  height: 19px;
+  flex: none;
   border-radius: 3px;
   border: 1px solid #46534455;
 }
@@ -417,6 +430,9 @@ legend {
   .group :is(input, select) {
     font-size: 16px;
   }
+  .group select {
+    padding-block: 1px;
+  }
   #new {
     white-space: nowrap;
   }
@@ -425,6 +441,21 @@ legend {
   }
   .group .brand img {
     width: 26px;
+  }
+  .group #themes button {
+    min-height: 42px;
+    font-size: 14px;
+  }
+  .group #collection {
+    height: 38px;
+  }
+  .group .frame-heading {
+    line-height: 38px;
+  }
+}
+@media (max-width: 445px) {
+  #themes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 370px) {
@@ -436,9 +467,6 @@ legend {
   }
   .inside {
     padding: 12px;
-  }
-  .group #themes button {
-    font-size: 10px;
   }
 }
 .group .brand,

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
-    <title>Christmas Group Booth · Pocket Booth</title>
+    <title>Group Booth · Pocket Booth</title>
     <link rel="icon" href="assets/camera.svg" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="group.css" />
@@ -27,9 +27,7 @@
       <div class="heading">
         <div>
           <h1>Group booth <span aria-hidden="true">❄</span></h1>
-          <p id="subtitle">
-            Make a Christmas photo together, wherever you are.
-          </p>
+          <p id="subtitle">Make a group photo together, wherever you are.</p>
         </div>
         <a id="new" href="group.html" hidden>+ New booth</a>
       </div>
@@ -94,7 +92,12 @@
                   value="Near or far, together at heart"
               /></label>
               <fieldset>
-                <legend>Christmas frame</legend>
+                <legend class="frame-heading">
+                  Frame design<select
+                    id="collection"
+                    aria-label="Frame collection"
+                  ></select>
+                </legend>
                 <div id="themes"></div>
               </fieldset>
               <div class="row">

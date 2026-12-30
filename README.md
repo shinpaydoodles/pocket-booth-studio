@@ -1,6 +1,6 @@
 # Pocket Booth
 
-A responsive, browser-based photobooth styled like a pocket camera. Choose a three- or four-shot strip, a four- or six-shot grid, or a single instant print. Each layout supports twelve Christmas frames and twelve Classic frames. Switch collections under Frame design to change the viewfinder, camera, and print styling. The browser remembers your collection.
+A responsive, browser-based photobooth styled like a pocket camera. Choose a three- or four-shot strip, a four- or six-shot grid, or a single instant print. Each layout supports 48 frames across Christmas, Classic, Playtime, Nature, Party, and Timeless. Choose a collection under **Frame design** or browse all eight pages using the arrows. The browser remembers the selected frame.
 
 Start the camera and press the shutter to capture a sequence. The timer cycles through three seconds, five seconds, and instant capture. The upload button accepts existing photos. Once the roll fills, the booth animates the finished print and offers a full-resolution PNG download. Close the print tray to try a different frame with the same photos.
 
@@ -16,9 +16,9 @@ Serve this directory with any static HTTP server. For example, run `python -m ht
 
 The viewfinder uses original generated pixel-art landscapes. The frame patterns, camera artwork, and synthesized sounds are defined in the project. Pixelify Sans and DM Sans are bundled with their SIL Open Font Licenses in `assets/`.
 
-## Christmas group booth
+## Group booth
 
-Open Group booth to combine portraits from 2–10 people. Choose one to three poses per person, arrange the portraits, and set the greeting, message, names, colors, and Christmas decorations. Group size and pose count are fixed on creation. Other design settings can be changed by the host.
+Open Group booth to combine portraits from 2–10 people. Choose one to three poses per person, arrange the portraits, and set the greeting, message, names, colors, and decorations. Pick from 30 designs in Christmas, Playtime, Nature, Party, and Timeless. Group size and pose count are fixed on creation. Other design settings can be changed by the host.
 
 Share the group link for open places. Each person chooses a spot and receives a reusable personal URL. A named invite or an invite copied from the host panel reserves a participant entry. Its holder can choose any open spot. To participate as the host, use Open on an invite. Save the private host URL for managing the booth.
 

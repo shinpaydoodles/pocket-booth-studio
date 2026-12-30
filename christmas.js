@@ -1,20 +1,7 @@
-export const themes = [
-  ["Evergreen", "#185343", "#e45146", "#ffda84", "tree"],
-  ["Cranberry", "#9d2539", "#83bf92", "#ffdfac", "bow"],
-  ["Snowfall", "#345381", "#85cce8", "#f7e5af", "flake"],
-  ["Gingerbread", "#875037", "#e48658", "#ffe6c5", "cookie"],
-  ["Sugarplum", "#664177", "#f48fa8", "#fdd682", "gift"],
-  ["Peppermint", "#fbe9d9", "#b73547", "#47836b", "cane"],
-];
+import { groupFrames } from "./frame-catalog.js";
+import { border, photoCorners } from "./borders.js";
 const sprites = {
-  holly: [
-    "2.....2",
-    "222.222",
-    ".22222.",
-    ".21112.",
-    "..151..",
-    "...1...",
-  ],
+  holly: ["2.....2", "222.222", ".22222.", ".21112.", "..151..", "...1..."],
   snowman: [
     "..444..",
     ".44444.",
@@ -191,7 +178,8 @@ export async function renderPrint(room, poses, preview = false) {
   canvas.height = Math.round(height * scale);
   const ctx = canvas.getContext("2d");
   ctx.scale(canvas.width / width, canvas.height / height);
-  const [, , accent, gold, motif] = themes[d.theme];
+  const frame = groupFrames[d.theme];
+  const { accent, gold = frame.ink, motif } = frame;
   const rgb = d.color.match(/\w\w/g).map((x) => parseInt(x, 16));
   const light = rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 > 153;
   const ink = light ? "#2f3b37" : "#fff9e9",
@@ -199,7 +187,16 @@ export async function renderPrint(room, poses, preview = false) {
   const colors = [accent, "#5bad79", gold, "#644336", paper];
   ctx.fillStyle = d.color;
   ctx.fillRect(0, 0, width, height);
-  if (d.decor) {
+  if (d.decor && frame.trim) {
+    const custom = d.color.toLowerCase() !== frame.paper;
+    border(
+      ctx,
+      custom ? { ...frame, paper: d.color, ink } : frame,
+      width,
+      height,
+      true,
+    );
+  } else if (d.decor) {
     ctx.strokeStyle = ink;
     ctx.lineWidth = 3;
     ctx.setLineDash([9, 10]);
@@ -273,6 +270,8 @@ export async function renderPrint(room, poses, preview = false) {
           "#533e37",
           "DM",
         );
+      if (d.decor)
+        photoCorners(ctx, frame, x, y, cell, cell + (d.names ? 46 : 0));
       targets.push({
         left: (100 * x) / width,
         top: (100 * y) / height,
@@ -283,7 +282,7 @@ export async function renderPrint(room, poses, preview = false) {
   }
   if (d.note)
     label(ctx, d.note, width / 2, height - 68, width - 148, 37, ink, "DM");
-  if (d.decor) {
+  if (d.decor && !frame.trim) {
     sprite(ctx, "star", 66, height - 79, 5, colors);
     sprite(ctx, "star", width - 91, height - 79, 5, colors);
   }

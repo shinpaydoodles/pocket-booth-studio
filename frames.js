@@ -1,4 +1,7 @@
-import { themes, sprite } from "./christmas.js";
+import { sprite } from "./christmas.js";
+import { themes, illustrated } from "./frame-catalog.js";
+import { border, photoCorners } from "./borders.js";
+import { emblem } from "./illustrations.js";
 
 export const layouts = [
   { name: "Strip", description: "Three-photo strip", cols: 1, rows: 3 },
@@ -22,6 +25,7 @@ export const frames = [
   ["Candy stripe", "#fff2ed", "#e8aba9", "#f5d9d6", "stripe"],
   ["Little sprouts", "#e5f1da", "#76a57b", "#d7e6ce", "leaf"],
 ].map(([name, paper, ink, swatch, motif]) => ({
+  collection: "Classic",
   name,
   paper,
   ink,
@@ -54,8 +58,20 @@ export const holidayFrames = [
 ].map(([name, paper, accent, gold, motif]) => {
   const [greeting, swatch] = holidayDetails[motif];
   const ink = ["cane", "holly", "bauble"].includes(motif) ? "#793445" : paper;
-  return { name, paper, motif, accent, gold, greeting, swatch, ink };
+  return {
+    collection: "Christmas",
+    name,
+    paper,
+    motif,
+    accent,
+    gold,
+    greeting,
+    swatch,
+    ink,
+  };
 });
+
+export const allFrames = [...holidayFrames, ...frames, ...illustrated];
 
 function holidayArt(ctx, frame, x, y, unit) {
   sprite(ctx, frame.motif, x, y, unit, [
@@ -179,6 +195,16 @@ export function swatchPattern(f) {
   c.width = 64;
   c.height = 48;
   const ctx = c.getContext("2d");
+  if (f.trim) {
+    ctx.fillStyle = f.paper;
+    ctx.fillRect(0, 0, 64, 48);
+    emblem(ctx, f, 14, 12, 18, -0.16);
+    emblem(ctx, f, 46, 36, 18, 0.16);
+    ctx.fillStyle = f.accent;
+    ctx.fillRect(44, 9, 3, 3);
+    ctx.fillRect(13, 36, 3, 3);
+    return c.toDataURL();
+  }
   if (f.greeting) {
     ctx.fillStyle = f.swatch;
     ctx.fillRect(0, 0, c.width, c.height);
@@ -209,7 +235,7 @@ function fitPhoto(ctx, img, x, y, w, h) {
 }
 export function makePrint(layout, frame, photos, preview = false) {
   const { cols, rows } = layout,
-    margin = frame.greeting ? 21 : 16,
+    margin = frame.greeting || frame.trim ? 21 : 16,
     gap = 8,
     cell = cols === 1 ? 210 : 150;
   // Let portrait photos expand their own row, even in a mixed camera roll.
@@ -226,14 +252,18 @@ export function makePrint(layout, frame, photos, preview = false) {
       margin +
       rowHeights.reduce((sum, height) => sum + height, 0) +
       (rows - 1) * gap +
-      (frame.greeting ? 43 : rows === 1 ? 58 : 41);
+      (frame.greeting || frame.trim ? 43 : rows === 1 ? 58 : 41);
   const scale = preview ? 0.85 : Math.min(cols === 1 ? 4 : 3.4, 4096 / h);
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);
   const ctx = canvas.getContext("2d");
   ctx.scale(canvas.width / w, canvas.height / h);
-  if (frame.greeting) holidayBorder(ctx, w, h, frame);
+  if (frame.trim) {
+    ctx.fillStyle = frame.paper;
+    ctx.fillRect(0, 0, w, h);
+    border(ctx, frame, w, h);
+  } else if (frame.greeting) holidayBorder(ctx, w, h, frame);
   else pattern(ctx, w, h, frame);
   let y = margin;
   for (let i = 0; i < rows * cols; i++) {
@@ -243,7 +273,7 @@ export function makePrint(layout, frame, photos, preview = false) {
     ctx.fillRect(x - 2, y - 2, cell + 4, cellH + 4);
     if (photos[i]) fitPhoto(ctx, photos[i], x, y, cell, cellH);
     else {
-      ctx.fillStyle = frame.ink;
+      ctx.fillStyle = frame.trim ? frame.accent : frame.ink;
       ctx.fillRect(x, y, cell, cellH);
       ctx.fillStyle = "#ffffff86";
       ctx.fillRect(x, y, cell, cellH);
@@ -253,16 +283,17 @@ export function makePrint(layout, frame, photos, preview = false) {
       const step = cell / 18;
       for (let k = 0; k < 18; k++) {
         const hill = cellH * (0.46 + 0.22 * Math.sin(k * 0.39 + i));
-        ctx.fillStyle = frame.ink;
+        ctx.fillStyle = frame.trim ? frame.accent : frame.ink;
         ctx.fillRect(x + k * step, y + hill, step + 0.25, cellH - hill);
         const bank = cellH * (0.73 + 0.12 * Math.cos(k * 0.44 + i));
         ctx.fillStyle = "#48344b52";
         ctx.fillRect(x + k * step, y + bank, step + 0.25, cellH - bank);
       }
     }
+    photoCorners(ctx, frame, x, y, cell, cellH);
     if ((i + 1) % cols === 0) y += cellH + gap;
   }
-  if (frame.greeting) return canvas;
+  if (frame.greeting || frame.trim) return canvas;
   const labelW = Math.min(w - 10, 148);
   ctx.fillStyle = frame.paper;
   ctx.fillRect((w - labelW) / 2, h - 29, labelW, 20);

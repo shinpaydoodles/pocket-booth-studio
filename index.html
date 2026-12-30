@@ -130,6 +130,7 @@
           <div class="panel-head">
             <i data-icon="sliders"></i>
             <h2>Booth settings</h2>
+            <span id="frameCount" class="total"></span>
           </div>
           <div class="panel-body">
             <div class="setting-head">
@@ -141,20 +142,17 @@
             <div class="setting-head">
               <span class="step">02</span>
               <h3>Frame design</h3>
-              <div
+              <select
                 class="collections"
-                role="group"
+                id="collection"
                 aria-label="Frame collection"
-              >
-                <button id="christmas" aria-pressed="true">Christmas</button>
-                <button id="classic" aria-pressed="false">Classic</button>
-              </div>
+              ></select>
             </div>
             <div id="frames"></div>
             <div class="pager">
               <button id="prev" aria-label="Previous frame designs">
                 <i data-icon="left"></i></button
-              ><span id="pageLabel"></span
+              ><span id="pageLabel" aria-live="polite"></span
               ><button id="next" aria-label="Next frame designs">
                 <i data-icon="right"></i>
               </button>
