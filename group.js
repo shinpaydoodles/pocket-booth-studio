@@ -1,5 +1,6 @@
 import { themes, renderPrint } from "./christmas.js";
 import { setupCamera } from "./portrait.js";
+import { printTray } from "./effects.js";
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, text) => {
@@ -350,11 +351,11 @@ $("download").onclick = async () => {
   const img = new Image();
   img.src = canvas.toDataURL("image/png");
   img.alt = "Combined group print";
-  img.className = "arrive";
+  await img.decode();
   const link = make("a", "Save PNG ↓");
   link.download = "pocket-booth-christmas.png";
   link.href = img.src;
-  popup("Your Christmas print", img, link);
+  popup("Your Christmas print", printTray(img, true), link);
   link.click();
 };
 $("invite").onclick = () => copy(url(room.id, room.join));

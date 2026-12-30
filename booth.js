@@ -8,6 +8,7 @@ import {
 import { cameraOptions, fitCamera } from "./camera-view.js";
 import { icon } from "./icons.js";
 import { externalCamera } from "./external.js";
+import { countBeat, shutter, printTray } from "./effects.js";
 
 const $ = (id) => document.getElementById(id);
 document
@@ -129,6 +130,38 @@ function tone(freq, duration = 0.08, type = "sine", delay = 0) {
   osc.start(t);
   osc.stop(t + duration + 0.01);
 }
+// A pair of short mechanical clicks, or a soft motor with a pulsing drive belt.
+function mechanicalSound(printing = false) {
+  if (!sound || audio?.state !== "running") return;
+  const rate = audio.sampleRate;
+  const buffer = audio.createBuffer(1, rate * (printing ? 1.65 : 0.21), rate);
+  const samples = buffer.getChannelData(0);
+  let low = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    const noise = Math.random() * 2 - 1;
+    low += (noise - low) * 0.16;
+    if (printing) {
+      const envelope = Math.min(1, t * 22, (1.65 - t) * 9);
+      const pulse = 0.75 + 0.25 * Math.cos(2 * Math.PI * 18 * t);
+      samples[i] =
+        envelope *
+        pulse *
+        (0.09 * low + 0.018 * Math.sin(2 * Math.PI * 123 * t));
+    } else {
+      const close = Math.exp(-t * 65);
+      const open = t < 0.082 ? 0 : Math.exp(-(t - 0.082) * 43);
+      samples[i] =
+        close * (0.29 * noise + 0.45 * low) +
+        open * (0.13 * noise + 0.62 * low);
+    }
+  }
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audio.destination);
+  source.start();
+  return source;
+}
 $("soundBtn").onclick = () => {
   sound = !sound;
   try {
@@ -237,7 +270,7 @@ $("next").onclick = () => {
   page = 1;
   drawFrames();
 };
-function updateRoll() {
+function updateRoll(newShot = false) {
   const n = count(),
     filled = Math.min(n, shots.length);
   $("galleryBtn").disabled = busy;
@@ -256,6 +289,7 @@ function updateRoll() {
       const img = new Image();
       img.src = shots[i].src;
       img.alt = "Shot " + (i + 1);
+      if (newShot && i === filled - 1) img.className = "new-shot";
       slot.append(img);
     } else slot.textContent = String(i + 1).padStart(2, "0");
     slots.append(slot);
@@ -321,16 +355,31 @@ $("helpBtn").onclick = () => {
 const stopBtn = make("button", "stop-camera", "Stop camera");
 stopBtn.hidden = true;
 $("external").before(stopBtn);
+// Offset the change in position as the mobile header collapses or returns.
+function setLive(live) {
+  const screen = $("screen");
+  if (screen.classList.contains("live") === live) return;
+  const device = screen.closest(".device");
+  const mobile = matchMedia("(max-width: 760px)").matches;
+  const before = mobile && device.getBoundingClientRect().top;
+  screen.classList.toggle("live", live);
+  if (!mobile) return;
+  if (live) device.scrollIntoView({ block: "nearest" });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const delta = before - device.getBoundingClientRect().top;
+  if (Math.abs(delta) < innerHeight / 2)
+    device.animate(
+      [{ transform: `translateY(${delta}px)` }, { transform: "none" }],
+      { duration: 240, easing: "cubic-bezier(.2,.7,.25,1)" },
+    );
+}
 function showCamera(external) {
   stopBtn.hidden = external;
-  $("screen").classList.add("live");
+  setLive(true);
   $("viewStatus").textContent = external ? "PHONE" : "LIVE";
   $("screenCaption").textContent = external
     ? "EXTERNAL • LIVE VIEW"
     : "CAM 01 • LIVE VIEW";
-  if (matchMedia("(max-width: 760px)").matches) {
-    $("screen").closest(".device").scrollIntoView({ block: "nearest" });
-  }
 }
 const phone = externalCamera({
   async onStream(feed) {
@@ -351,7 +400,13 @@ const phone = externalCamera({
     if (!busy && !dialog.open && stream) $("shutter").click();
   },
 });
-function stopCamera(disconnect = true) {
+function standby() {
+  $("screen").querySelector(".last-shot")?.remove();
+  setLive(false);
+  $("viewStatus").textContent = "STANDBY";
+  $("screenCaption").textContent = "CAM 01 • PREVIEW";
+}
+function stopCamera(disconnect = true, hold = false) {
   if (disconnect) phone.close();
   cameraRequest++;
   sequence++;
@@ -361,9 +416,13 @@ function stopCamera(disconnect = true) {
   video.srcObject = null;
   video.hidden = true;
   stopBtn.hidden = true;
-  $("screen").classList.remove("live");
-  $("viewStatus").textContent = "STANDBY";
-  $("screenCaption").textContent = "CAM 01 • PREVIEW";
+  if (hold) {
+    const still = shots.at(-1);
+    still.className = "last-shot";
+    video.after(still);
+    $("viewStatus").textContent = "PRINT";
+    $("screenCaption").textContent = "PREPARING PRINT";
+  } else standby();
   $("countdown").textContent = "";
 }
 stopBtn.onclick = () => {
@@ -441,12 +500,9 @@ async function snap() {
     ctx.scale(-1, 1);
   }
   ctx.drawImage(video, 0, 0, c.width, c.height);
-  const flash = $("screen").querySelector(".flash");
-  flash.classList.remove("flashing");
-  void flash.offsetWidth;
-  flash.classList.add("flashing");
-  tone(165, 0.07, "triangle");
-  tone(760, 0.03, "square", 0.04);
+  phone.send("snap");
+  shutter($("screen"));
+  mechanicalSound();
   return readImage(c.toDataURL("image/jpeg", 0.94));
 }
 async function capture() {
@@ -460,7 +516,7 @@ async function capture() {
       $("screenCaption").textContent =
         "SHOT " + (shots.length + 1) + " OF " + count();
       for (let t = timer; t > 0; t--) {
-        $("countdown").textContent = t;
+        countBeat($("countdown"), t);
         phone.send(String(t));
         tone(t === 1 ? 760 : 550, 0.08);
         await wait(1000);
@@ -471,11 +527,11 @@ async function capture() {
       const shot = await snap();
       if (token !== sequence) return;
       shots.push(shot);
-      updateRoll();
-      await wait(timer ? 440 : 850);
+      updateRoll(true);
+      await wait(shots.length === count() || timer ? 440 : 850);
       if (token !== sequence) return;
     }
-    stopCamera();
+    stopCamera(true, true);
     await finishPrint();
   } catch {
     if (token === sequence)
@@ -535,7 +591,7 @@ $("upload").onchange = async (e) => {
         c.height = Math.max(1, Math.round(src.height * s));
         c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
         shots.push(await readImage(c.toDataURL("image/jpeg", 0.94)));
-        updateRoll();
+        updateRoll(true);
       } catch {
         failed++;
       } finally {
@@ -574,15 +630,28 @@ function releaseURLs() {
   displayUrls.forEach(URL.revokeObjectURL);
   displayUrls = [];
 }
-dialog.addEventListener("close", releaseURLs);
-function present(record, animate = false, saved = true) {
-  showDialog(animate ? "Printing your photos…" : "Your photo print");
+let motor;
+dialog.addEventListener("close", () => {
+  motor?.stop();
+  motor = null;
+  if ($("screen").querySelector(".last-shot")) standby();
   releaseURLs();
-  const zone = make("div", "print-zone" + (animate ? " printing" : "")),
-    img = new Image();
+});
+async function present(record, animate = false, saved = true) {
+  const img = new Image();
   img.alt = record.name + " photo print";
+  releaseURLs();
   img.src = imageURL(record.blob);
-  zone.append(img);
+  if (animate) await img.decode();
+  const ready = "Your print is ready!";
+  const zone = printTray(img, animate, () => {
+    $("dialogTitle").textContent = ready;
+    tone(780, 0.11);
+  });
+  const rolling = zone.classList.contains("printing");
+  showDialog(
+    rolling ? "Printing your photos…" : animate ? ready : "Your photo print",
+  );
   const actions = make("div", "actions"),
     download = make("button", "key primary");
   download.innerHTML = icon("download") + "Download PNG";
@@ -610,17 +679,7 @@ function present(record, animate = false, saved = true) {
         "Device storage is unavailable. Download this print to keep it.",
       ),
     );
-  if (animate) {
-    tone(220, 0.2, "triangle");
-    tone(330, 0.22, "triangle", 0.22);
-    tone(490, 0.2, "triangle", 0.5);
-    setTimeout(() => {
-      if (zone.isConnected && dialog.open) {
-        $("dialogTitle").textContent = "Your print is ready!";
-        tone(780, 0.11);
-      }
-    }, 1500);
-  }
+  if (rolling) motor = mechanicalSound(true);
 }
 async function finishPrint() {
   try {
@@ -637,8 +696,9 @@ async function finishPrint() {
     } catch {
       saved = false;
     }
-    present(record, true, saved);
+    await present(record, true, saved);
   } catch {
+    if ($("screen").querySelector(".last-shot")) standby();
     notify("Your roll is still here. Press Print photos to retry.");
   }
 }

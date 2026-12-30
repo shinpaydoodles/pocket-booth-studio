@@ -1,5 +1,6 @@
 import { describe, monitor, peer, send, signal } from "./pairing.js";
 import { cameraOptions, fitCamera } from "./camera-view.js";
+import { countBeat, shutter } from "./effects.js";
 const $ = (id) => document.getElementById(id);
 const preview = $("preview"),
   state = $("state"),
@@ -70,8 +71,11 @@ function controls(data) {
   } else if (data === "busy") {
     $("snap").disabled = $("flip").disabled = true;
     state.textContent = "Taking photos…";
+  } else if (data === "snap") {
+    $("countdown").textContent = "";
+    shutter(preview.parentElement);
   } else if (/^[0-5]$/.test(data))
-    $("countdown").textContent = data === "0" ? "" : data;
+    countBeat($("countdown"), data === "0" ? "" : data);
 }
 $("connect").onclick = async () => {
   const token = ++session;

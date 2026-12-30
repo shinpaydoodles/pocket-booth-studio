@@ -248,7 +248,8 @@ h1 {
   color: white;
 }
 .scene,
-#video {
+#video,
+.last-shot {
   position: absolute;
   width: 100%;
   height: 100%;
@@ -258,7 +259,8 @@ h1 {
   object-fit: cover;
   image-rendering: pixelated;
 }
-#video {
+#video,
+.last-shot {
   object-fit: contain;
   background: #211d29;
 }
@@ -365,21 +367,70 @@ h1 {
   font: 700 90px Pixel;
   text-shadow: 3px 4px #4f3a61;
 }
-.flash {
+.shutter-blades {
   position: absolute;
   inset: 0;
-  background: white;
-  opacity: 0;
+  z-index: 3;
   pointer-events: none;
+  animation: exposure 340ms ease-out;
 }
-.flashing {
-  animation: flash 0.32s ease-out;
+.shutter-blades::before,
+.shutter-blades::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 49.8%;
+  background: linear-gradient(#191522, #342f40 98%, #181420);
+  transform-origin: top;
+  animation: snap 260ms ease-in-out both;
 }
-@keyframes flash {
-  from {
-    opacity: 0.96;
+.shutter-blades::after {
+  inset: 49.8% 0 0;
+  transform-origin: bottom;
+  background: linear-gradient(#282631, #191522);
+}
+@keyframes snap {
+  0%,
+  100% {
+    transform: scaleY(0);
   }
-  to {
+  28%,
+  44% {
+    transform: scaleY(1);
+  }
+}
+@keyframes exposure {
+  0%,
+  28%,
+  100% {
+    background-color: transparent;
+  }
+  45% {
+    background-color: #fff9ed99;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .new-shot,
+  #draft:not([hidden]),
+  .screen.live #video:not([hidden]),
+  #preview:not([hidden]),
+  #live:not([hidden]) {
+    animation: appear 220ms ease-out;
+  }
+  dialog[open]:has(.print-zone) {
+    animation: tray-in 220ms ease-out;
+  }
+  dialog[open]::backdrop {
+    animation: appear 180ms ease-out;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tray-in {
+  from {
+    transform: translateY(12px);
     opacity: 0;
   }
 }
@@ -730,45 +781,116 @@ dialog::backdrop {
   line-height: 1.5;
 }
 .print-zone {
+  --roller: #594761;
   position: relative;
+  min-width: 0;
   background: #f1e9f5;
   border-radius: 8px;
-  display: grid;
-  justify-items: center;
-  padding: 16px;
+  padding-top: 17px;
+  box-shadow: inset 0 2px 4px #36213f19;
   overflow: hidden;
 }
-.print-zone:before {
+.print-zone::before,
+.print-zone::after {
   content: "";
   position: absolute;
-  top: 8px;
-  width: 80%;
-  height: 7px;
+  z-index: 1;
+  pointer-events: none;
+}
+.print-zone::before {
+  inset: 8px 4% auto;
+  height: 12px;
+  background: var(--roller);
+  box-shadow:
+    inset 0 -3px #0005,
+    0 2px #fff9;
   border-radius: 5px;
-  background: #594761;
+}
+.print-zone::after {
+  inset: 10px 7% auto;
+  height: 6px;
+  background:
+    linear-gradient(#fff2, #fff5 33%, #fff0 70%, #0003),
+    repeating-linear-gradient(115deg, #fff2 0 4px, transparent 4px 10px);
+  border-radius: 3px;
+}
+.feed {
+  overflow: hidden;
+  padding: 10px 8% 16px;
+}
+.paper {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  box-shadow: 1px 4px 7px #30233942;
 }
 .print-zone img {
-  position: relative;
-  max-height: 46dvh;
-  max-width: 94%;
-  object-fit: contain;
-  box-shadow: 1px 3px 6px #55435b40;
+  display: block;
+  max-width: 100%;
+  max-height: 46svh;
 }
-.printing img {
-  transform-origin: top;
-  animation: print 1.6s ease-out both;
+.printing::after {
+  animation: turn-roller 1.62s linear;
 }
-@keyframes print {
-  0% {
-    clip-path: inset(100% 0 0);
-    transform: translateY(-95%) rotate(-2deg);
+.printing .paper {
+  animation: paper-feed 1.85s linear both;
+}
+.printing .paper::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: min(32px, 16%);
+  background: linear-gradient(transparent, #301d322b 36%, #fff9 84%, #fffcef);
+  box-shadow: 0 6px 5px -3px #170e2280;
+  transform-origin: bottom;
+  animation: uncurl 1.85s ease-out both;
+}
+@keyframes turn-roller {
+  to {
+    background-position:
+      0 0,
+      99.3px 0;
   }
-  75% {
-    clip-path: inset(0);
-    transform: translateY(4px) rotate(2deg);
+}
+@keyframes paper-feed {
+  0% {
+    transform: translateY(calc(-100% - 28px));
+  }
+  11% {
+    transform: translateY(-92%);
+  }
+  29% {
+    transform: translateY(-68%);
+  }
+  33% {
+    transform: translateY(-66%);
+  }
+  55% {
+    transform: translateY(-38%);
+  }
+  59% {
+    transform: translateY(-36%);
+  }
+  84% {
+    transform: translateY(-5%);
+  }
+  92% {
+    transform: translateY(4px) rotate(0.6deg);
   }
   100% {
     transform: none;
+  }
+}
+@keyframes uncurl {
+  0%,
+  78% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(0);
   }
 }
 .actions {

@@ -159,19 +159,9 @@ dialog {
   outline-offset: -4px;
   background: #ffd87526;
 }
-@keyframes dropPrint {
-  0% {
-    transform: translateY(-115%) rotate(-3deg);
-  }
-  85% {
-    transform: translateY(2%) rotate(1deg);
-  }
-  100% {
-    transform: none;
-  }
-}
-.arrive {
-  animation: dropPrint 0.86s ease-out;
+.group .print-zone {
+  --roller: #254638;
+  background: #e4efdf;
 }
 .inside {
   padding: 18px;
@@ -182,6 +172,7 @@ dialog {
 .inside :is(form, #manage, #guest, #camera, #groupSize),
 #dialogBody {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .inside p,

@@ -1,5 +1,6 @@
 import { externalCamera } from "./external.js";
 import { cameraOptions, fitCamera } from "./camera-view.js";
+import { countBeat, shutter } from "./effects.js";
 
 export function setupCamera(say, submit) {
   const $ = (id) => document.getElementById(id);
@@ -149,7 +150,7 @@ export function setupCamera(say, submit) {
       const current = session;
       $("start").disabled = true;
       for (let i = 3; i > 0; i--) {
-        $("timer").textContent = i;
+        countBeat($("timer"), i);
         phone.send(String(i));
         await new Promise((resolve) => setTimeout(resolve, 1000));
         if (session !== current) return;
@@ -163,6 +164,13 @@ export function setupCamera(say, submit) {
         brush.scale(-1, 1);
       }
       brush.drawImage(live, 0, 0);
+      $("timer").textContent = "";
+      phone.send("snap");
+      shutter($("finder"));
+      // Switch to the square editor while the shutter is closed.
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        await new Promise((resolve) => setTimeout(resolve, 95));
+      if (session !== current) return;
       draft(snapshot);
       return;
     }
