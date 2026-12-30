@@ -1,4 +1,6 @@
 const shapes = {
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="12" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/>',
+  copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
   camera: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
   prints:
     '<rect x="6" y="3" width="14" height="16" rx="1"/><path d="M3 7v15h13M9 13l3-3 5 5M9 16h8"/><circle cx="15" cy="8" r="1"/>',

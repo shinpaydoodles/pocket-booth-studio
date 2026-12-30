@@ -40,7 +40,10 @@ export function printTray(img, animate, onReady) {
     const done = (event) => {
       if (event.animationName !== "paper-feed") return;
       tray.classList.remove("printing");
-      if (tray.closest("dialog[open]")) onReady?.();
+      if (tray.closest("dialog[open]")) {
+        onReady?.();
+        tray.dispatchEvent(new Event("printready"));
+      }
     };
     paper.addEventListener("animationend", done);
     paper.addEventListener("animationcancel", done);

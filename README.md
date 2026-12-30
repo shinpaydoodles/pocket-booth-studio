@@ -6,6 +6,8 @@ Start the camera and press the shutter to capture a sequence. The timer cycles t
 
 Solo photos are processed on the device. Finished prints are stored in the browser's IndexedDB and can be reopened under **My prints**. Browser data clearing also clears the gallery. The sound toggle is remembered locally, and animation respects reduced-motion preferences.
 
+Use **Share** in the studio to copy the public booth link or let a friend scan the QR code. After downloading a print, you can send the PNG through the device share menu or copy it into a chat on supported browsers. The QR code and copied link always open the public studio. They contain no photos or room credentials. If the public domain changes, update the URL in `share.js` and regenerate `assets/share-qr.svg` with the included `qrcode` package.
+
 ## Run locally
 
 Serve this directory with any static HTTP server. For example, run `python -m http.server 8000` and open `http://localhost:8000`. Camera access needs HTTPS on a public host or localhost during development. The static server supports the solo studio and group design preview.

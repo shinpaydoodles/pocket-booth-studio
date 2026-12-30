@@ -1,0 +1,151 @@
+/* Keep the four tool icons together on phone and small tablet widths. */
+@media (min-width: 621px) and (max-width: 880px) {
+  .studio nav button span {
+    display: none;
+  }
+  .studio nav button {
+    width: 34px;
+    padding: 0;
+  }
+}
+@media (max-width: 450px) {
+  .studio .group-link b {
+    display: none;
+  }
+}
+@media (max-width: 425px) {
+  .studio .brand img {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .studio .navwrap {
+    width: calc(100% - 14px);
+  }
+  .studio .group-link {
+    padding-inline: 4px;
+  }
+}
+.share-dialog {
+  --ticket: #eee4f6;
+  --paper: #fffafe;
+  max-width: min(388px, calc(100% - 28px));
+  overscroll-behavior: contain;
+}
+:is(.christmas, .group) .share-dialog {
+  --ticket: #e4efdf;
+  --paper: #fffef8;
+}
+.share-dialog .dialog-head h2 {
+  font-size: clamp(20px, 6.3vw, 25px);
+}
+.share-content {
+  padding: 18px 22px;
+  text-align: center;
+}
+.share-photo {
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 14px;
+}
+.share-thumb {
+  display: block;
+  max-width: 100%;
+  max-height: 88px;
+  justify-self: center;
+  transform: rotate(-5deg);
+  box-shadow: 1px 3px 5px #2f223833;
+}
+.share-dialog .key {
+  width: 100%;
+  min-width: 0;
+  height: 41px;
+}
+.share-dialog .send-print {
+  font-size: clamp(17px, 5vw, 20px);
+  padding-inline: 6px;
+}
+.share-dialog .photo-note {
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 9px 0 0;
+  color: var(--muted);
+  text-wrap: balance;
+}
+.share-ticket {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: 9px;
+  background-color: var(--ticket);
+  background-image:
+    linear-gradient(90deg, #fff4 50%, transparent 50%),
+    linear-gradient(#fff4 50%, transparent 50%);
+  background-size: 28px 28px;
+}
+.share-qr {
+  width: clamp(144px, 28svh, 196px);
+  max-width: 100%;
+  aspect-ratio: 1;
+  background: white;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 2px 3px var(--line);
+}
+.share-dialog .share-caption {
+  margin: 12px auto;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.share-dialog .copy-booth {
+  background: var(--ticket);
+  font:
+    700 18px Pixel,
+    monospace;
+  box-shadow: 0 3px var(--line);
+}
+.share-dialog .copy-booth:active {
+  box-shadow: 0 1px var(--line);
+}
+.share-feedback {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 10px;
+  min-height: 18px;
+}
+.share-url {
+  font-size: 16px;
+  width: 100%;
+  color: var(--ink);
+  background: var(--paper);
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+}
+@media (max-height: 680px) {
+  .share-content {
+    padding: 12px 16px;
+  }
+  .share-dialog .share-caption {
+    margin: 9px auto;
+    font-size: 13px;
+  }
+  .share-thumb {
+    max-height: 72px;
+  }
+  .share-qr {
+    width: 148px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .share-dialog[open] {
+    animation: tray-in 180ms ease-out;
+  }
+}

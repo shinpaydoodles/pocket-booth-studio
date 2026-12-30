@@ -1,6 +1,7 @@
 import { themes, renderPrint } from "./christmas.js";
 import { setupCamera } from "./portrait.js";
 import { printTray } from "./effects.js";
+import { afterDownload } from "./share.js";
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, text) => {
@@ -348,14 +349,28 @@ $("download").onclick = async () => {
     room,
     Array.from({ length: room.poses }, (_, i) => i),
   );
+  const blob = await new Promise((resolve) =>
+    canvas.toBlob(resolve, "image/png"),
+  );
+  if (!blob) return say("Couldn’t prepare your print. Please try again.");
   const img = new Image();
-  img.src = canvas.toDataURL("image/png");
+  img.src = URL.createObjectURL(blob);
   img.alt = "Combined group print";
-  await img.decode();
+  try {
+    await img.decode();
+  } catch {
+    URL.revokeObjectURL(img.src);
+    return say("Couldn’t open your print. Please try again.");
+  }
+  const tray = printTray(img, true);
   const link = make("a", "Save PNG ↓");
   link.download = "pocket-booth-christmas.png";
   link.href = img.src;
-  popup("Your Christmas print", printTray(img, true), link);
+  link.onclick = () => afterDownload(tray, blob, link.download, img.src);
+  popup("Your Christmas print", tray, link);
+  $("popup").addEventListener("close", () => URL.revokeObjectURL(img.src), {
+    once: true,
+  });
   link.click();
 };
 $("invite").onclick = () => copy(url(room.id, room.join));

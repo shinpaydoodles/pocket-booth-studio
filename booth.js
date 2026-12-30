@@ -9,6 +9,7 @@ import { cameraOptions, fitCamera } from "./camera-view.js";
 import { icon } from "./icons.js";
 import { externalCamera } from "./external.js";
 import { countBeat, shutter, printTray } from "./effects.js";
+import { shareBooth, afterDownload } from "./share.js";
 
 const $ = (id) => document.getElementById(id);
 document
@@ -274,6 +275,7 @@ function updateRoll(newShot = false) {
   const n = count(),
     filled = Math.min(n, shots.length);
   $("galleryBtn").disabled = busy;
+  $("shareBtn").disabled = busy;
   $("helpBtn").disabled = busy;
   $("rollCount").textContent =
     filled + " / " + n + " " + (n === 1 ? "shot" : "shots");
@@ -335,6 +337,7 @@ function showDialog(title) {
   if (!dialog.open) dialog.showModal();
 }
 $("closeDialog").onclick = () => dialog.close();
+$("shareBtn").onclick = () => shareBooth();
 dialog.addEventListener("click", (e) => {
   if (e.target === dialog) {
     const r = dialog.getBoundingClientRect();
@@ -397,7 +400,8 @@ const phone = externalCamera({
   onStop: () => stopBtn.click(),
   onFlip: (front) => video.classList.toggle("mirrored", front),
   onShutter: () => {
-    if (!busy && !dialog.open && stream) $("shutter").click();
+    if (!busy && !document.querySelector("dialog[open]") && stream)
+      $("shutter").click();
   },
 });
 function standby() {
@@ -661,6 +665,7 @@ async function present(record, animate = false, saved = true) {
     a.download = "pocket-booth-" + record.id + ".png";
     a.click();
     tone(720);
+    afterDownload(zone, record.blob, a.download, img.src);
   };
   const again = make("button", "key smallkey", "New roll");
   again.onclick = () => {
